@@ -1,0 +1,29 @@
+name: Extract first-person arms
+on:
+  push:
+    paths:
+      - 'models/.extract-psx-trigger'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract asset archive
+        run: |
+          set -euo pipefail
+          mkdir -p models/first-person-arms
+          unzip -o models/psx-first-person-arms-free-game-assets.zip -d /tmp/psx-arms
+          find /tmp/psx-arms -type f -print
+          find /tmp/psx-arms -type f \( -iname '*.glb' -o -iname '*.gltf' -o -iname '*.bin' -o -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' \) -exec cp --parents {} models/first-person-arms/ \;
+          find models/first-person-arms -type f -maxdepth 8 -print
+      - name: Commit extracted models
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add models/first-person-arms
+          if git diff --cached --quiet; then echo "No supported model files found"; exit 1; fi
+          git commit -m "Extract first-person arms asset"
+          git push
