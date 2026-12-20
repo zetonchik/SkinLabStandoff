@@ -1,0 +1,54 @@
+name: First-person visual check
+on:
+  push:
+    paths:
+      - 'index.html'
+      - 'models/**'
+      - '.github/workflows/first-person-visual-check.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: write
+jobs:
+  browser-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - name: Serve app
+        run: |
+          python3 -m http.server 8000 --bind 127.0.0.1 >/tmp/skinlab-server.log 2>&1 &
+          echo $! >/tmp/skinlab-server.pid
+      - name: Capture first-person scene
+        run: |
+          cat > /tmp/skinlab-check.cjs <<'EOF'
+          const { chromium } = require('playwright');
+          (async () => {
+            const browser = await chromium.launch({headless:true,args:['--no-sandbox']});
+            const page = await browser.newPage({viewport:{width:1440,height:900},deviceScaleFactor:1});
+            page.on('pageerror', e => console.error('PAGE_ERROR', e.message));
+            page.on('console', m => { if(m.type()==='error') console.error('CONSOLE_ERROR',m.text()); });
+            await page.goto('http://127.0.0.1:8000/',{waitUntil:'networkidle',timeout:60000});
+            await page.waitForTimeout(5000);
+            await page.screenshot({path:'before-inspect.png'});
+            await page.locator('#inspectAnim').click();
+            await page.waitForTimeout(12000);
+            await page.screenshot({path:'first-person.png'});
+            console.log('CANVAS',await page.locator('canvas').count());
+            console.log('LOADING',await page.locator('#loading').evaluate(e=>({display:getComputedStyle(e).display,text:e.innerText})));
+            console.log('SELECTED',await page.locator('#selectedName').innerText());
+            await browser.close();
+          })().catch(e=>{console.error(e);process.exit(1)});
+          EOF
+          node /tmp/skinlab-check.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: first-person-visual-check
+          path: |
+            before-inspect.png
+            first-person.png
