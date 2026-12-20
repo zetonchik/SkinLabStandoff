@@ -11,19 +11,45 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Extract asset archive
+      - name: Extract and inspect asset archive
         run: |
           set -euo pipefail
+          rm -rf models/first-person-arms /tmp/psx-arms
           mkdir -p models/first-person-arms
-          unzip -o models/psx-first-person-arms-free-game-assets.zip -d /tmp/psx-arms
+          unzip -q models/psx-first-person-arms-free-game-assets.zip -d /tmp/psx-arms
           find /tmp/psx-arms -type f -print
-          find /tmp/psx-arms -type f \( -iname '*.glb' -o -iname '*.gltf' -o -iname '*.bin' -o -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' \) -exec cp --parents {} models/first-person-arms/ \;
-          find models/first-person-arms -type f -maxdepth 8 -print
-      - name: Commit extracted models
+          find /tmp/psx-arms -type f \( -iname '*.glb' -o -iname '*.gltf' -o -iname '*.bin' -o -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' \) -exec cp {} models/first-person-arms/ \;
+          python3 - <<'PY'
+          import json, struct, pathlib
+          root=pathlib.Path('models/first-person-arms')
+          reports=[]
+          for p in sorted(root.glob('*.glb')):
+              b=p.read_bytes()
+              magic,version,total=struct.unpack_from('<4sII',b,0)
+              off=12; doc=None
+              while off+8<=len(b):
+                  n,kind=struct.unpack_from('<II',b,off); off+=8
+                  chunk=b[off:off+n]; off+=n
+                  if kind==0x4E4F534A:
+                      doc=json.loads(chunk.decode('utf-8')); break
+              if not doc: continue
+              nodes=doc.get('nodes',[])
+              reports.append({
+                'file':p.name,'bytes':len(b),'version':version,
+                'sceneCount':len(doc.get('scenes',[])),
+                'nodeCount':len(nodes),'meshCount':len(doc.get('meshes',[])),
+                'skinCount':len(doc.get('skins',[])),
+                'animations':[a.get('name','(unnamed)') for a in doc.get('animations',[])],
+                'skins':[{'name':s.get('name','(unnamed)'),'joints':len(s.get('joints',[]))} for s in doc.get('skins',[])],
+                'nodes':[n.get('name',f'node_{i}') for i,n in enumerate(nodes)]
+              })
+          (root/'asset-report.json').write_text(json.dumps({'glb':reports,'files':[p.name for p in sorted(root.iterdir()) if p.is_file()]},ensure_ascii=False,indent=2))
+          print((root/'asset-report.json').read_text())
+          PY
+      - name: Commit extracted models and inspection report
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add models/first-person-arms
-          if git diff --cached --quiet; then echo "No supported model files found"; exit 1; fi
-          git commit -m "Extract first-person arms asset"
+          git commit -m "Extract and inspect first-person arms asset"
           git push
