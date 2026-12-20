@@ -59,3 +59,20 @@ Search evidence: Sketchfab currently lists the Warden candidate in its Standoff2
 - Rotation/zoom controls work on touch screens without breaking the first-person composition.
 - Each selectable asset has a verified name and matching model.
 - No placeholder is presented as a completed glove/hand feature.
+
+
+## Additional first-person asset research (2026-12-21)
+
+A Steam Workshop collection for Standoff 2 addons lists several community ports that advertise first-person `c_hands` and separate glove handgroups (including Revival, Reforged, and Empire glove sets). This is useful evidence that the game content has faction-specific hand variants, but it is not a clean, redistributable source for this web app. Do not extract, republish, or bundle those game-derived assets without permission from the rights holders and the relevant uploader. The Workshop page is a research lead only:
+- https://steamcommunity.com/workshop/filedetails/?id=3519259481
+
+A separate Workshop item, “Standoff 2 New Agents Playermodels,” says its character models include detailed first-person hands and body groups. It is also a community port of game content, so do not import it into the public GitHub Pages app unless redistribution rights are confirmed:
+- https://steamcommunity.com/sharedfiles/filedetails/?id=3725824209
+
+### Glove architecture decision
+
+For the intended UI, the stable implementation should be a shared first-person hand/arm rig plus interchangeable glove geometry (preferred) or glove material variants only where the actual source asset is designed for that workflow. A glove selection must update the visible hand meshes/materials in the same first-person scene as the held weapon. Do not use a flat overlay, a detached floating glove model, or a color-only placeholder and call it a 3D glove try-on. Before implementing the selector, inspect at least one legally usable hand asset and one compatible glove asset to confirm mesh separation, UVs, rig/bind pose, and attachment transforms.
+
+### Current blocker
+
+No legally cleared, downloadable, technically inspected hand-and-glove asset has been obtained yet. The Sketchfab Warden listing remains unverified, and Steam Workshop community ports are not assumed redistributable. Therefore the public app code has not been changed to claim first-person hands or selectable 3D gloves. The next code change should follow asset verification, not precede it.
