@@ -25,7 +25,7 @@ jobs:
           echo $! >/tmp/skinlab-server.pid
       - name: Capture first-person scene
         run: |
-          cat > /tmp/skinlab-check.cjs <<'EOF'
+          cat > skinlab-check.cjs <<'EOF'
           const { chromium } = require('playwright');
           (async () => {
             const browser = await chromium.launch({headless:true,args:['--no-sandbox']});
@@ -44,7 +44,7 @@ jobs:
             await browser.close();
           })().catch(e=>{console.error(e);process.exit(1)});
           EOF
-          node /tmp/skinlab-check.cjs
+          node skinlab-check.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
