@@ -1,4 +1,4 @@
-name: Extract first-person arms
+name: Inspect first-person grip assets
 on:
   push:
     paths:
@@ -7,49 +7,61 @@ on:
 permissions:
   contents: write
 jobs:
-  extract:
+  inspect:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Extract and inspect asset archive
+      - name: Inspect arm and weapon GLB files
         run: |
           set -euo pipefail
-          rm -rf models/first-person-arms /tmp/psx-arms
-          mkdir -p models/first-person-arms
-          unzip -q models/psx-first-person-arms-free-game-assets.zip -d /tmp/psx-arms
-          find /tmp/psx-arms -type f -print
-          find /tmp/psx-arms -type f \( -iname '*.glb' -o -iname '*.gltf' -o -iname '*.bin' -o -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' \) -exec cp {} models/first-person-arms/ \;
           python3 - <<'PY'
           import json, struct, pathlib
-          root=pathlib.Path('models/first-person-arms')
-          reports=[]
-          for p in sorted(root.glob('*.glb')):
+          root=pathlib.Path('models')
+          files=[root/'first-person-arms/arms_rig.glb',root/'bayonet_m9_blue_blood__standoff_2.glb',root/'kunai_luxury_standoff_2.glb',root/'akr_2_years__standoff_2.glb',root/'m4a1_bubblegum_1_standoff_2.glb']
+          def read_glb(p):
               b=p.read_bytes()
               magic,version,total=struct.unpack_from('<4sII',b,0)
               off=12; doc=None
               while off+8<=len(b):
                   n,kind=struct.unpack_from('<II',b,off); off+=8
                   chunk=b[off:off+n]; off+=n
-                  if kind==0x4E4F534A:
-                      doc=json.loads(chunk.decode('utf-8')); break
-              if not doc: continue
+                  if kind==0x4E4F534A: doc=json.loads(chunk.decode('utf-8')); break
+              if not doc: raise ValueError('missing GLB JSON '+str(p))
               nodes=doc.get('nodes',[])
-              reports.append({
-                'file':p.name,'bytes':len(b),'version':version,
-                'sceneCount':len(doc.get('scenes',[])),
-                'nodeCount':len(nodes),'meshCount':len(doc.get('meshes',[])),
-                'skinCount':len(doc.get('skins',[])),
-                'animations':[a.get('name','(unnamed)') for a in doc.get('animations',[])],
-                'skins':[{'name':s.get('name','(unnamed)'),'joints':len(s.get('joints',[]))} for s in doc.get('skins',[])],
-                'nodes':[n.get('name',f'node_{i}') for i,n in enumerate(nodes)]
-              })
-          (root/'asset-report.json').write_text(json.dumps({'glb':reports,'files':[p.name for p in sorted(root.iterdir()) if p.is_file()]},ensure_ascii=False,indent=2))
-          print((root/'asset-report.json').read_text())
+              parents={}
+              for i,n in enumerate(nodes):
+                  for c in n.get('children',[]): parents[c]=i
+              def path(i):
+                  out=[]
+                  while i is not None:
+                      out.append(nodes[i].get('name',str(i))); i=parents.get(i)
+                  return '/'.join(reversed(out))
+              acc=doc.get('accessors',[])
+              meshes=[]
+              for mi,m in enumerate(doc.get('meshes',[])):
+                  prim=[]
+                  for pr in m.get('primitives',[]):
+                      pos=pr.get('attributes',{}).get('POSITION')
+                      prim.append({'material':pr.get('material'),'positionAccessor':pos,'bounds':({'min':acc[pos].get('min'),'max':acc[pos].get('max')} if pos is not None and pos<len(acc) else None)})
+                  meshes.append({'name':m.get('name',str(mi)),'primitives':prim})
+              anim=[]
+              for a in doc.get('animations',[]):
+                  channels=[]
+                  for ch in a.get('channels',[]):
+                      target=ch.get('target',{}); ni=target.get('node')
+                      channels.append({'node':nodes[ni].get('name') if ni is not None else None,'path':target.get('path')})
+                  anim.append({'name':a.get('name'),'channels':channels})
+              return {'file':p.name,'bytes':len(b),'nodes':[{'index':i,'name':n.get('name'),'parent':parents.get(i),'path':path(i),'translation':n.get('translation'),'rotation':n.get('rotation'),'scale':n.get('scale'),'mesh':n.get('mesh'),'skin':n.get('skin')} for i,n in enumerate(nodes)],'skins':[{'name':s.get('name'),'joints':[nodes[j].get('name') for j in s.get('joints',[])]} for s in doc.get('skins',[])],'meshes':meshes,'materials':doc.get('materials',[]),'textures':doc.get('textures',[]),'images':[{'mimeType':x.get('mimeType'),'uri':x.get('uri'),'bufferView':x.get('bufferView')} for x in doc.get('images',[])],'animations':anim}
+          result={}
+          for p in files:
+              if p.exists(): result[p.name]=read_glb(p)
+          (root/'first-person-arms'/'grip-inspection.json').write_text(json.dumps(result,ensure_ascii=False,indent=2))
+          print(json.dumps({k:{'file':v['file'],'nodes':len(v['nodes']),'meshes':v['meshes'],'skins':v['skins'],'animations':[a['name'] for a in v['animations']]} for k,v in result.items()},ensure_ascii=False,indent=2))
           PY
-      - name: Commit extracted models and inspection report
+      - name: Commit grip inspection
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add models/first-person-arms
-          git commit -m "Extract and inspect first-person arms asset"
+          git add models/first-person-arms/grip-inspection.json
+          git commit -m "Inspect first-person hand and weapon grip transforms"
           git push
