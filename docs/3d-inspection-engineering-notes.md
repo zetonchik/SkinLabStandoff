@@ -20,21 +20,32 @@ File: `models/archie__standoff_2.glb`
 - No `skins` array, no skeleton, and no animation clips.
 - Position bounds: X [-0.6440, 0.6499], Y [-0.2267, 0.2051], Z [0, 1.7882].
 
-Implication: Archie is a single static merged character mesh. There are no separate arm objects or rig joints to pose. Extracting arms is a geometry-processing task, not a simple GLTFLoader node lookup. A safe extraction needs triangle-level selection, UV/material preservation, visual inspection, and likely manual cleanup. Do not treat a rough spatial crop as a finished first-person hand model.
+Implication: Archie is a single static character mesh. There are no separate arm objects or rig joints to pose. Extracting arms is a triangle-level geometry-processing task, not a simple GLTFLoader node lookup. A safe extraction needs triangle selection, UV/material preservation, visual inspection, and likely manual cleanup. A rough spatial crop must not be presented as a finished first-person hand model.
 
 Source metadata embedded in the GLB identifies the Sketchfab model ARCHIE | Standoff 2 by Daxgon and CC BY 4.0. Preserve attribution if this asset is redistributed.
 
-## Candidate hand asset research
+## Hand/glove candidates researched
 
-A Sketchfab search listing currently shows a model titled **Warden Hands Standoff 2 (Riged)**. Its preview/listing is promising, but its exact downloadable file, rig structure, textures, license, and suitability have not yet been verified. Do not integrate it until those checks are complete.
+1. **Warden Hands Standoff 2 (Riged)** appears in Sketchfab's Standoff2, hands, and gloves tag listings. This is the closest thematic candidate. However, the search listing does not expose a confirmed model detail URL or enough technical/license metadata to verify the downloadable file. Treat it as a lead only; do not claim it is downloaded or integrated.
+   - https://sketchfab.com/tags/standoff2
+   - https://sketchfab.com/tags/hands
+   - https://sketchfab.com/tags/gloves
+
+2. **FPS Hands (rigged) by EvolveGames** is a concrete fallback candidate. Its Sketchfab page identifies it as rigged and lists CC Attribution. It is generic FPS hands, not Standoff 2-specific gloves; inspect the downloadable formats, skeleton, textures, and exact license terms before use.
+   - https://sketchfab.com/3d-models/fps-hands-rigged-by-evolvegames-ebba3db8bdab40fa8bd7da5f12fd9ba7
+
+3. **Standoff 2 gloves Tiger** is a concrete glove asset page with CC Attribution, but the page describes gloves, not a complete pair of first-person arms/hands. It may be useful only if it can be fitted to a compatible hand rig after inspection.
+   - https://sketchfab.com/3d-models/standoff-2-gloves-tiger-5164e39a101c45658bfa434a3d066a10
+
+Search evidence: Sketchfab currently lists the Warden candidate in its Standoff2/hands/gloves tags. The EvolveGames page explicitly says FPS Hands (rigged), 5.8k vertices, 11.5k triangles, CC Attribution. The Tiger page explicitly identifies a Standoff 2 gloves model, 3.9k vertices, 7.7k triangles, CC Attribution. Search results alone do not prove the actual downloaded file is a usable GLB.
 
 ## Implementation sequence
 
-1. Obtain and inspect a dedicated first-person hand/glove GLB (prefer the Standoff 2 Warden Hands candidate if its download and license permit use).
-2. Verify mesh names, skeleton, animations, materials, texture maps, coordinate axes, and license/attribution.
-3. If suitable, add it as a separate asset under `models/`; keep Archie hidden as an internal reference.
+1. Acquire a hand model file from a verified source. Prefer the Warden candidate if its detail page, download, rig, textures, and license can be verified; otherwise evaluate the generic FPS rig as a technical fallback.
+2. Inspect the actual downloaded GLB: mesh names, skeleton, animations, materials, texture maps, coordinate axes, and license/attribution.
+3. Add it as a separate asset under `models/`; keep Archie hidden as an internal reference.
 4. Build a dedicated first-person inspection scene with a fixed camera and hand rig. Add attachment transforms for knife and each weapon class.
-5. First validate M9 Bayonet Blue Blood + hands on desktop and mobile; check grip alignment, clipping, scale, texture color, and frame rate.
+5. First validate M9 Bayonet Blue Blood + hands; check grip alignment, clipping, scale, texture color, and performance.
 6. Add other knives, then weapon-specific attachment transforms.
 7. Add selectable glove variants only after there are actual compatible glove assets.
 8. Update saved loadouts to include glove/hand variant IDs and test persistence after reload.
