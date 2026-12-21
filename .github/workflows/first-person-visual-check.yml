@@ -46,6 +46,10 @@ jobs:
             await page.waitForFunction(() => getComputedStyle(document.querySelector('#loading')).display === 'none', {timeout:60000});
             await page.waitForTimeout(2000);
             await page.screenshot({path:'rifle-first-person.png'});
+            await page.setViewportSize({width:390,height:844});
+            await page.waitForTimeout(1000);
+            await page.screenshot({path:'mobile-first-person.png',fullPage:true});
+            console.log('MOBILE_LAYOUT',JSON.stringify(await page.evaluate(()=>({width:document.documentElement.scrollWidth,viewport:innerWidth,stage:document.querySelector('.stage')?.getBoundingClientRect().toJSON(),canvas:document.querySelector('canvas')?.getBoundingClientRect().toJSON()}))));
             console.log('CANVAS',await page.locator('canvas').count());
             console.log('LOADING',await page.locator('#loading').evaluate(e=>({display:getComputedStyle(e).display,text:e.innerText})));
             console.log('SELECTED',await page.locator('#selectedName').innerText());
@@ -63,3 +67,4 @@ jobs:
             before-inspect.png
             first-person.png
             rifle-first-person.png
+            mobile-first-person.png
