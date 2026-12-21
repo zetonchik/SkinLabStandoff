@@ -44,7 +44,8 @@ jobs:
             console.log('CANVAS',await page.locator('canvas').count());
             console.log('LOADING',await page.locator('#loading').evaluate(e=>({display:getComputedStyle(e).display,text:e.innerText})));
             console.log('SELECTED',await page.locator('#selectedName').innerText());
-            console.log('DEBUG',JSON.stringify(await page.evaluate(()=>window.__skinlabDebug)));\n          console.log('WEAPON_DEBUG',JSON.stringify(await page.evaluate(()=>window.__skinlabWeaponDebug)));
+            console.log('DEBUG',JSON.stringify(await page.evaluate(()=>window.__skinlabDebug)));
+          console.log('WEAPON_DEBUG',JSON.stringify(await page.evaluate(()=>window.__skinlabWeaponDebug)));
             await browser.close();
           })().catch(e=>{console.error(e);process.exit(1)});
           EOF
