@@ -43,7 +43,7 @@ jobs:
             await page.screenshot({path:'first-person.png'});
           console.log('KNIFE_ARM_POSE_DEBUG',JSON.stringify(await page.evaluate(()=>window.__skinlabDebug)));
           console.log('KNIFE_WEAPON_DEBUG',JSON.stringify(await page.evaluate(()=>window.__skinlabWeaponDebug)));
-          for (const clip of ['knife_draw','guard_idle','relax','rest']) { await page.evaluate(name=>window.__skinlabSetArmAnimation?.(name),clip); await page.waitForTimeout(600); await page.screenshot({path:`pose-${clip}.png`}); console.log('POSE_TEST',clip,JSON.stringify(await page.evaluate(()=>window.__skinlabDebug?.armBones))); }
+          for (const clip of ['grab.R','grab.L','finger_gun_idle','knife_hit_01','knife_hit_02']) { await page.evaluate(name=>window.__skinlabSetArmAnimation?.(name),clip); await page.waitForTimeout(600); await page.screenshot({path:`pose-${clip}.png`}); console.log('POSE_TEST',clip,JSON.stringify(await page.evaluate(()=>window.__skinlabDebug?.armBones))); }
           await page.evaluate(()=>window.__skinlabSetArmAnimation?.('knife_idle'));
             await page.locator('#activeItemSlot').selectOption('weapon');
             await page.locator('#inspectAnim').click();
