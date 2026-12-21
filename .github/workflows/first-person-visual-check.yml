@@ -43,6 +43,8 @@ jobs:
             await page.screenshot({path:'first-person.png'});
           console.log('KNIFE_ARM_POSE_DEBUG',JSON.stringify(await page.evaluate(()=>window.__skinlabDebug)));
           console.log('KNIFE_WEAPON_DEBUG',JSON.stringify(await page.evaluate(()=>window.__skinlabWeaponDebug)));
+          for (const clip of ['knife_draw','guard_idle','relax','rest']) { await page.evaluate(name=>window.__skinlabSetArmAnimation?.(name),clip); await page.waitForTimeout(600); await page.screenshot({path:`pose-${clip}.png`}); console.log('POSE_TEST',clip,JSON.stringify(await page.evaluate(()=>window.__skinlabDebug?.armBones))); }
+          await page.evaluate(()=>window.__skinlabSetArmAnimation?.('knife_idle'));
             await page.locator('#activeItemSlot').selectOption('weapon');
             await page.locator('#inspectAnim').click();
             await page.waitForFunction(() => getComputedStyle(document.querySelector('#loading')).display === 'none', {timeout:60000});
@@ -70,3 +72,4 @@ jobs:
             first-person.png
             rifle-first-person.png
             mobile-first-person.png
+            pose-*.png
