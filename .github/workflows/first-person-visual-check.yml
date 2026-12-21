@@ -41,6 +41,7 @@ jobs:
             await page.waitForFunction(() => getComputedStyle(document.querySelector('#loading')).display === 'none', {timeout:60000});
             await page.waitForTimeout(2000);
             await page.screenshot({path:'first-person.png'});
+          console.log('KNIFE_WEAPON_DEBUG',JSON.stringify(await page.evaluate(()=>window.__skinlabWeaponDebug)));
             await page.locator('#activeItemSlot').selectOption('weapon');
             await page.locator('#inspectAnim').click();
             await page.waitForFunction(() => getComputedStyle(document.querySelector('#loading')).display === 'none', {timeout:60000});
