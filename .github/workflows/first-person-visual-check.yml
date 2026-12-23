@@ -40,6 +40,25 @@ jobs:
             await page.waitForFunction(() => document.querySelector('#selectedName')?.textContent.includes('LOADOUT'), {timeout:30000});
             await page.waitForFunction(() => getComputedStyle(document.querySelector('#loading')).display === 'none', {timeout:60000});
             await page.waitForTimeout(2000);
+            await page.screenshot({path:'first-person-initial.png'});
+            await page.locator('#gripCalibration summary').click();
+            const applyPosition = async (axis, value, filename) => {
+              await page.locator('#viewmodel_root_' + axis).evaluate((el, v) => {
+                el.value = String(v);
+                el.dispatchEvent(new Event('input', {bubbles:true}));
+              }, value);
+              await page.waitForTimeout(700);
+              await page.screenshot({path:filename});
+              console.log('POSITION_STEP',axis,value,JSON.stringify(await page.evaluate(()=>({
+                position:window.__skinlabDebug?.viewmodelRoot?.position,
+                rotation:window.__skinlabDebug?.viewmodelRoot?.rotation,
+                rigRotation:window.__skinlabDebug?.rig?.rotation,
+                weaponLongAxisWorld:window.__skinlabWeaponDebug?.weaponLongAxisWorld
+              }))));
+            };
+            await applyPosition('y',-0.30,'step-y-minus-030.png');
+            await applyPosition('z',-0.42,'step-z-minus-042.png');
+            await applyPosition('x',0.02,'step-x-plus-002.png');
             await page.screenshot({path:'first-person.png'});
           console.log('KNIFE_ARM_POSE_DEBUG',JSON.stringify(await page.evaluate(()=>window.__skinlabDebug)));
           console.log('KNIFE_WEAPON_DEBUG',JSON.stringify(await page.evaluate(()=>window.__skinlabWeaponDebug)));
@@ -70,6 +89,10 @@ jobs:
           path: |
             before-inspect.png
             first-person.png
+            first-person-initial.png
+            step-y-minus-030.png
+            step-z-minus-042.png
+            step-x-plus-002.png
             rifle-first-person.png
             mobile-first-person.png
             pose-*.png
