@@ -56,16 +56,14 @@ jobs:
                 weaponLongAxisWorld:window.__skinlabWeaponDebug?.weaponLongAxisWorld
               }))));
             };
-            await applyPosition('y',-0.30,'step-y-minus-030.png');
-            await applyPosition('y',-0.25,'step-y-minus-025.png');
-            await applyPosition('y',-0.20,'step-y-minus-020.png');
-            await applyPosition('y',-0.15,'step-y-minus-015.png');
+            await applyPosition('y',-0.12,'step-y-minus-012.png');
             await applyPosition('y',-0.10,'step-y-minus-010.png');
-            await applyPosition('y',-0.05,'step-y-minus-005.png');
-            await applyPosition('y',0.00,'step-y-zero.png');
-            await applyPosition('z',-0.42,'step-z-minus-042.png');
-            await applyPosition('x',0.02,'step-x-plus-002.png');
-            await page.screenshot({path:'first-person.png'});
+            await applyPosition('y',-0.08,'step-y-minus-008.png');
+            await applyPosition('y',-0.10,'step-y-selected-minus-010.png');
+            await applyPosition('z',-0.40,'step-z-minus-040.png');
+            await applyPosition('z',-0.45,'step-z-minus-045.png');
+            await applyPosition('z',-0.50,'step-z-minus-050.png');
+                        await page.screenshot({path:'first-person.png'});
           console.log('KNIFE_ARM_POSE_DEBUG',JSON.stringify(await page.evaluate(()=>window.__skinlabDebug)));
           console.log('KNIFE_WEAPON_DEBUG',JSON.stringify(await page.evaluate(()=>window.__skinlabWeaponDebug)));
           for (const clip of ['grab.R','grab.L','finger_gun_idle','knife_hit_01','knife_hit_02']) { await page.evaluate(name=>window.__skinlabSetArmAnimation?.(name),clip); await page.waitForTimeout(600); await page.screenshot({path:`pose-${clip}.png`}); console.log('POSE_TEST',clip,JSON.stringify(await page.evaluate(()=>window.__skinlabDebug?.armBones))); }
@@ -96,15 +94,13 @@ jobs:
             before-inspect.png
             first-person.png
             first-person-initial.png
-            step-y-minus-030.png
-            step-y-minus-025.png
-            step-y-minus-020.png
-            step-y-minus-015.png
+            step-y-minus-012.png
             step-y-minus-010.png
-            step-y-minus-005.png
-            step-y-zero.png
-            step-z-minus-042.png
-            step-x-plus-002.png
+            step-y-minus-008.png
+            step-y-selected-minus-010.png
+            step-z-minus-040.png
+            step-z-minus-045.png
+            step-z-minus-050.png
             rifle-first-person.png
             mobile-first-person.png
             pose-*.png
