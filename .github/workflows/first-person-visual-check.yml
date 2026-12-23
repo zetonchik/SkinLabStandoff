@@ -57,6 +57,12 @@ jobs:
               }))));
             };
             await applyPosition('y',-0.30,'step-y-minus-030.png');
+            await applyPosition('y',-0.25,'step-y-minus-025.png');
+            await applyPosition('y',-0.20,'step-y-minus-020.png');
+            await applyPosition('y',-0.15,'step-y-minus-015.png');
+            await applyPosition('y',-0.10,'step-y-minus-010.png');
+            await applyPosition('y',-0.05,'step-y-minus-005.png');
+            await applyPosition('y',0.00,'step-y-zero.png');
             await applyPosition('z',-0.42,'step-z-minus-042.png');
             await applyPosition('x',0.02,'step-x-plus-002.png');
             await page.screenshot({path:'first-person.png'});
@@ -91,6 +97,12 @@ jobs:
             first-person.png
             first-person-initial.png
             step-y-minus-030.png
+            step-y-minus-025.png
+            step-y-minus-020.png
+            step-y-minus-015.png
+            step-y-minus-010.png
+            step-y-minus-005.png
+            step-y-zero.png
             step-z-minus-042.png
             step-x-plus-002.png
             rifle-first-person.png
