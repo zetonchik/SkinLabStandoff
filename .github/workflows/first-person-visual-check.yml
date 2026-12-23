@@ -1,4 +1,5 @@
 name: First-person visual check
+# Single-shot capture for knife-anchor calibration
 on:
   push:
     paths:
