@@ -56,6 +56,18 @@ _Last updated: 2026-12-25._
 - The shipped `viewmodelRoot` position was tuned for knife framing (`y = 0.065`); weapons sit lower because of the guard pose. Separate root poses per item type would be a follow-up if needed.
 - `models/psx-first-person-arms-free-game-assets.zip` (source of `PSX_First_Person_Arms.glb` and textures) and the weapon GLBs are bundled in the repo; confirm redistribution rights/attribution before public promotion. `models/archie__standoff_2.glb` stays as an internal reference only (CC BY 4.0, Daxgon).
 
+### Knife geometry added (2026-12-25)
+
+- Catalog grew from 15 to 20 items: KARAMBIT, BUTTERFLY, FANG, SCORPION and JAGDKOMMANDO were added as **BASE MODEL** (rarity «Базовое») — original base geometry without the original skin textures.
+- Source geometry: public fan Unity repository `SavelichevB/Standoff2---Glass---Unity` (FBX: `Karambit.fbx`, `Butterfly.fbx`, `Fang.fbx`, `Knife Scorpion.fbx`, `jKommando(1)(1).fbx`). The repository has **no explicit license** and is a community port of Standoff 2 assets, so it is used as geometry reference only; redistribution rights must be resolved before public promotion.
+- Conversion pipeline: `FBX2glTF.exe` v0.9.7 (`-i <in.fbx> -o <out>.glb -b`) → `tools/normalize_glb.py` (strips FBX2glTF's 1×1 yellow placeholder textures, applies a neutral steel PBR base: baseColor `[0.80, 0.83, 0.88, 1.0]`, metallic `0.70`, roughness `0.30`) → `models/`.
+- Original check: shapes were compared side by side with the CC Attribution Sketchfab originals (KarambitFbx_Skins_Standoff 2 — NeneSModel; FangFbx_Skins_Standoff 2 — NeneSModel; Standoff 2 Butterfly — AliSalmanov). Reference grid: `tools/shots/nk_vs_orig.png`. Matches: Karambit finger ring + serrations + curved talon blade; Fang finger ring + curved blade; Butterfly slotted twin handles + clip-point blade.
+- No original skin textures: an earlier attempt to bake procedural two-tone "skins" and name them (Neon Tide, Emerald Fang, …) was rejected because invented skins are not originals; the catalog now exposes them honestly as base models.
+- Sizing quirk: Karambit/Butterfly/Jagdkommando FBX are authored at ~0.003 m, Fang at 0.275 m, Scorpion at 15.5 units. `autoFitTransform` normalizes the first-person weapon to `0.37 m` (`fitScale = 0.37 / longest`); the orbit viewer (`selectItem`) additionally scales a model up by `1 / orbitMax` when its largest bound is below `0.05`.
+- Grip: all knives except M9/Kunai now use `otherKnifeGripPoint = center` with the long axis at `max − longest × 0.22`, replacing the old `[0, 0, 0]` centre grip. Frame matching gives Karambit/Butterfly/Fang/Jagdkommando `rotation = [122.3, 1.5, 175.9]`, `scale = 0.85`, `gripError = 0`; Scorpion is Z-long with 6 material slots → `rotation = [156.5, -63.6, 78.2]`, grip point `z = 4.80`, `gripError = 0`.
+- Triangle counts (FPS load): Karambit 1951, Butterfly 5416, Fang 1740, Scorpion 976, Jagdkommando 2204. All load through GLTFLoader and hold in the right palm; screenshots: `tools/shots/nk_fps_m.png`, `tools/shots/nk_orbit_m.png`.
+- Still missing from the requested list: **Sting** and **Deagle** (no downloadable source found without a Sketchfab login; `/v3/models/{uid}/download` returns 401), plus original texture sets for the five new knives.
+
 ## Historical notes
 
 ### Archie GLB inspection
