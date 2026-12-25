@@ -36,20 +36,39 @@ jobs:
             await page.goto('http://127.0.0.1:8000/',{waitUntil:'domcontentloaded',timeout:60000});
             await page.waitForFunction(() => document.querySelector('#selectedName')?.textContent.trim(), {timeout:30000});
             await page.locator('#inspectAnim').click();
-            await page.waitForFunction(() => getComputedStyle(document.querySelector('#loading')).display === 'none', {timeout:60000});
-            await page.locator('#gripCalibration summary').click();
-            for (const [axis,value] of [['x',0.02],['y',-0.08],['z',-0.45]]) {
-              await page.locator('#viewmodel_root_'+axis).evaluate((el,v) => {
-                el.value=String(v); el.dispatchEvent(new Event('input',{bubbles:true}));
-              },value);
-            }
-            await page.waitForTimeout(1200);
+            await page.waitForFunction(() => getComputedStyle(document.querySelector('#loading')).display === 'none' && !!window.__skinlabArm && !!window.__skinlabWeaponDebug, {timeout:60000});
+            await page.waitForTimeout(1600);
             await page.screenshot({path:'first-person.png'});
-            console.log('FINAL_POSE',JSON.stringify(await page.evaluate(()=>({
-              viewmodelPosition:viewmodelRoot.position.toArray(),
-              viewmodelRotation:viewmodelRoot.rotation.toArray(),
-              weapon:window.__skinlabWeaponDebug
-            }))));
+            const pose = await page.evaluate(() => {
+              const arm = window.__skinlabArm;
+              const dbg = window.__skinlabWeaponDebug;
+              const root = arm.root;
+              const canvas = document.querySelector('#modelWrap canvas');
+              const rect = canvas.getBoundingClientRect();
+              const project = (obj) => {
+                const p = obj.getWorldPosition(arm.camera.position.clone()).project(arm.camera);
+                return { x: Math.round(rect.left + (p.x*.5+.5)*rect.width), y: Math.round(rect.top + (-p.y*.5+.5)*rect.height), z: +p.z.toFixed(3) };
+              };
+              const hand = arm.rig.getObjectByName('hand.R') || (() => { let h = null; arm.rig.traverse(o => { if (!h && o.isSkinnedMesh && o.skeleton) h = o.skeleton.bones.find(b => b.name.replace(/[^a-z0-9]/gi,'').toLowerCase() === 'handr') || null; }); return h; })();
+              let triangles = 0;
+              arm.rig.traverse(o => { if (o.isSkinnedMesh && o.geometry && o.geometry.index) triangles += o.geometry.index.count / 3; });
+              return {
+                viewmodelPosition: root.position.toArray(),
+                viewmodelRotation: [root.rotation.x, root.rotation.y, root.rotation.z],
+                viewmodelScale: root.scale.toArray(),
+                gripError: dbg.gripError,
+                calibration: dbg.calibration,
+                activeActions: arm.actions,
+                triangles,
+                handRScreen: hand ? project(hand) : null
+              };
+            });
+            console.log('FINAL_POSE', JSON.stringify(pose));
+            const errors = [];
+            if (!(pose.gripError < 1e-4)) errors.push('gripError too large: ' + pose.gripError);
+            if (!(pose.calibration && pose.calibration.scale > 0.5 && pose.calibration.scale < 1.2)) errors.push('unexpected knife scale: ' + (pose.calibration && pose.calibration.scale));
+            if (!(pose.triangles > 100 && pose.triangles < 900)) errors.push('expected only the right arm on knife preview, triangles=' + pose.triangles);
+            if (errors.length) { console.error('CHECK_FAILED', errors.join('; ')); await browser.close(); process.exit(1); }
             await browser.close();
           })().catch(e=>{console.error(e);process.exit(1)});
           EOF
