@@ -3,6 +3,8 @@ import * as THREE from 'three';
 const stage = document.getElementById('stage');
 const canvas = document.querySelector('#modelWrap canvas');
 if (stage) {
+  const screenRaycaster = new THREE.Raycaster();
+  const screenPointer = new THREE.Vector2();
   window.__skinlabGetWeaponScreenPoint = () => {
     const arm = window.__skinlabArm;
     const weapon = arm?.weapon;
@@ -11,9 +13,23 @@ if (stage) {
     arm.rig?.updateMatrixWorld(true);
     arm.camera?.updateMatrixWorld(true);
     const bounds = new THREE.Box3().setFromObject(weapon);
-    const center = bounds.getCenter(new THREE.Vector3()).project(arm.camera);
+    const corners = [];
+    for (const x of [bounds.min.x,bounds.max.x])
+      for (const y of [bounds.min.y,bounds.max.y])
+        for (const z of [bounds.min.z,bounds.max.z])
+          corners.push(new THREE.Vector3(x,y,z).project(arm.camera));
     const rect = renderCanvas.getBoundingClientRect();
-    return { x: rect.left + (center.x * 0.5 + 0.5) * rect.width, y: rect.top + (-center.y * 0.5 + 0.5) * rect.height };
+    const xs = corners.map(p => rect.left + (p.x*.5+.5)*rect.width);
+    const ys = corners.map(p => rect.top + (-p.y*.5+.5)*rect.height);
+    const minX=Math.max(rect.left,Math.min(...xs)), maxX=Math.min(rect.right,Math.max(...xs));
+    const minY=Math.max(rect.top,Math.min(...ys)), maxY=Math.min(rect.bottom,Math.max(...ys));
+    for(let row=0;row<11;row++) for(let col=0;col<11;col++) {
+      const x=minX+(maxX-minX)*(col+.5)/11, y=minY+(maxY-minY)*(row+.5)/11;
+      screenPointer.set(((x-rect.left)/rect.width)*2-1,-((y-rect.top)/rect.height)*2+1);
+      screenRaycaster.setFromCamera(screenPointer,arm.camera);
+      if(screenRaycaster.intersectObject(weapon,true).length) return {x,y};
+    }
+    return null;
   };
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
