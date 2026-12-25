@@ -1,9 +1,9 @@
 name: First-person visual check
-# Single-shot capture for knife-anchor calibration
 on:
   push:
     paths:
       - 'index.html'
+      - '*.js'
       - 'models/**'
       - '.github/workflows/first-person-visual-check.yml'
   workflow_dispatch:
@@ -24,51 +24,82 @@ jobs:
         run: |
           python3 -m http.server 8000 --bind 127.0.0.1 >/tmp/skinlab-server.log 2>&1 &
           echo $! >/tmp/skinlab-server.pid
-      - name: Capture first-person scene
+      - name: Capture and verify every first-person knife
         run: |
           cat > skinlab-check.cjs <<'EOF'
           const { chromium } = require('playwright');
           (async () => {
             const browser = await chromium.launch({headless:true,args:['--no-sandbox']});
             const page = await browser.newPage({viewport:{width:1440,height:900},deviceScaleFactor:1});
-            page.on('pageerror', e => console.error('PAGE_ERROR', e.message));
-            page.on('console', m => { if(m.type()==='error') console.error('CONSOLE_ERROR',m.text()); });
+            const errors = [];
+            page.on('pageerror', e => errors.push('PAGE_ERROR ' + e.message));
+            page.on('console', m => { if(m.type()==='error') errors.push('CONSOLE_ERROR ' + m.text()); });
             await page.goto('http://127.0.0.1:8000/',{waitUntil:'domcontentloaded',timeout:60000});
             await page.waitForFunction(() => document.querySelector('#selectedName')?.textContent.trim(), {timeout:30000});
-            await page.locator('#inspectAnim').click();
-            await page.waitForFunction(() => getComputedStyle(document.querySelector('#loading')).display === 'none' && !!window.__skinlabArm && !!window.__skinlabWeaponDebug, {timeout:60000});
-            await page.waitForTimeout(1600);
-            await page.screenshot({path:'first-person.png'});
-            const pose = await page.evaluate(() => {
-              const arm = window.__skinlabArm;
-              const dbg = window.__skinlabWeaponDebug;
-              const root = arm.root;
-              const canvas = document.querySelector('#modelWrap canvas');
-              const rect = canvas.getBoundingClientRect();
-              const project = (obj) => {
-                const p = obj.getWorldPosition(arm.camera.position.clone()).project(arm.camera);
-                return { x: Math.round(rect.left + (p.x*.5+.5)*rect.width), y: Math.round(rect.top + (-p.y*.5+.5)*rect.height), z: +p.z.toFixed(3) };
-              };
-              const hand = arm.rig.getObjectByName('hand.R') || (() => { let h = null; arm.rig.traverse(o => { if (!h && o.isSkinnedMesh && o.skeleton) h = o.skeleton.bones.find(b => b.name.replace(/[^a-z0-9]/gi,'').toLowerCase() === 'handr') || null; }); return h; })();
-              let triangles = 0;
-              arm.rig.traverse(o => { if (o.isSkinnedMesh && o.geometry && o.geometry.index) triangles += o.geometry.index.count / 3; });
-              return {
-                viewmodelPosition: root.position.toArray(),
-                viewmodelRotation: [root.rotation.x, root.rotation.y, root.rotation.z],
-                viewmodelScale: root.scale.toArray(),
-                gripError: dbg.gripError,
-                calibration: dbg.calibration,
-                activeActions: arm.actions,
-                triangles,
-                handRScreen: hand ? project(hand) : null
-              };
-            });
-            console.log('FINAL_POSE', JSON.stringify(pose));
-            const errors = [];
-            if (!(pose.gripError < 1e-4)) errors.push('gripError too large: ' + pose.gripError);
-            if (!(pose.calibration && pose.calibration.scale > 0.5 && pose.calibration.scale < 1.2)) errors.push('unexpected knife scale: ' + (pose.calibration && pose.calibration.scale));
-            if (!(pose.triangles > 1000 && pose.triangles < 1300)) errors.push('expected both arms (1176 triangles), got ' + pose.triangles);
-            if (errors.length) { console.error('CHECK_FAILED', errors.join('; ')); await browser.close(); process.exit(1); }
+            const coreState = await page.locator('#brandCoreState').textContent();
+            if (!coreState?.includes('01')) throw new Error('Brand core did not initialize in state 01');
+            await page.locator('#brandCore').click();
+            if (!(await page.locator('#brandCoreState').textContent()).includes('02')) throw new Error('Brand core did not switch to state 02');
+            await page.locator('#brandCore').click();
+            if (!(await page.locator('#brandCoreState').textContent()).includes('03')) throw new Error('Brand core did not switch to state 03');
+            await page.locator('#brandCore').click();
+            if (!(await page.locator('#brandCoreState').textContent()).includes('01')) throw new Error('Brand core did not cycle back to state 01');
+            const knives = await page.evaluate(() => window.__skinlabGetKnifeItems?.() || []);
+            if (!knives.length) throw new Error('No knife options exposed by the app');
+            const results = [];
+            for (let i=0; i<knives.length; i++) {
+              const knife = knives[i];
+              await page.locator('#knifeSlot').selectOption(knife.file);
+              await page.waitForFunction(file =>
+                window.__skinlabWeaponDebug?.file === file &&
+                window.__skinlabArm?.root &&
+                getComputedStyle(document.querySelector('#loading')).display === 'none',
+                knife.file, {timeout:60000});
+              const pose = await page.evaluate(() => {
+                const arm = window.__skinlabArm, dbg = window.__skinlabWeaponDebug;
+                const handL = window.__skinlabDebug?.handL;
+                let triangles = 0;
+                arm.rig.traverse(o => { if (o.isSkinnedMesh && o.geometry && o.geometry.index) triangles += o.geometry.index.count / 3; });
+                return {
+                  file: dbg.file, attachedTo: dbg.attachedTo, handIsBone: dbg.handIsBone,
+                  gripError: dbg.gripError, calibration: dbg.calibration,
+                  triangles, handL, activeActions: arm.actions
+                };
+              });
+              if (!pose.handIsBone || String(pose.attachedTo || '').toLowerCase().replace(/[^a-z0-9]/g,'') !== 'handr') throw new Error(knife.file + ': knife is not attached to the right-hand bone (' + pose.attachedTo + ')');
+              if (!(pose.gripError < 1e-4)) throw new Error(knife.file + ': gripError too large: ' + pose.gripError);
+              if (!(pose.calibration && pose.calibration.scale > 0.5 && pose.calibration.scale < 1.2)) throw new Error(knife.file + ': unexpected knife scale');
+              if (!(pose.triangles > 1000 && pose.triangles < 1300)) throw new Error(knife.file + ': expected both arms visible, got ' + pose.triangles + ' triangles');
+              if (!pose.handL) throw new Error(knife.file + ': left hand is not present in the debug pose');
+              const point = await page.evaluate(() => window.__skinlabGetWeaponScreenPoint?.());
+              if (!point) throw new Error(knife.file + ': could not locate projected knife center');
+              await page.mouse.click(point.x, point.y);
+              await page.waitForTimeout(250);
+              const clicked = await page.evaluate(() => window.__skinlabArm?.actions?.some(a => a[0] === 'knife_draw'));
+              if (!clicked) throw new Error(knife.file + ': clicking projected knife center did not start knife_draw');
+              await page.screenshot({path:'first-person-' + i + '.png'});
+              results.push({knife:knife.file,attachedTo:pose.attachedTo,gripError:pose.gripError,triangles:pose.triangles,inspectClick:true});
+            }
+            const firearms = await page.evaluate(() => window.__skinlabGetFirearmItems?.() || []);
+            if (!firearms.some(x=>x.type==='AKR') || !firearms.some(x=>x.type==='AWM') || !firearms.some(x=>x.type==='MP7')) throw new Error('AKR/AWM/MP7 regression fixtures are missing');
+            const firearmResults = [];
+            for (let i=0; i<firearms.length; i++) {
+              const item = firearms[i];
+              await page.locator('#weaponSlot').selectOption(item.file);
+              await page.waitForFunction(file => window.__skinlabWeaponDebug?.file === file && window.__skinlabArm?.root && getComputedStyle(document.querySelector('#loading')).display === 'none', item.file, {timeout:60000});
+              const pose = await page.evaluate(() => {
+                const arm=window.__skinlabArm, dbg=window.__skinlabWeaponDebug;
+                let triangles=0; arm.rig.traverse(o=>{if(o.isSkinnedMesh&&o.geometry&&o.geometry.index)triangles+=o.geometry.index.count/3});
+                return {file:dbg.file,attachedTo:dbg.attachedTo,handIsBone:dbg.handIsBone,triangles,handL:window.__skinlabDebug?.handL};
+              });
+              if (!pose.handIsBone || String(pose.attachedTo||'').toLowerCase().replace(/[^a-z0-9]/g,'')!=='handr') throw new Error(item.type+': firearm is not attached to right-hand bone');
+              if (!(pose.triangles>1000&&pose.triangles<1300) || !pose.handL) throw new Error(item.type+': both arms are not visible');
+              await page.screenshot({path:'firearm-'+item.type+'.png'});
+              firearmResults.push({type:item.type,file:item.file,attachedTo:pose.attachedTo,triangles:pose.triangles});
+            }
+            console.log('FIREARM_CHECK_RESULTS', JSON.stringify(firearmResults));
+            console.log('KNIFE_CHECK_RESULTS', JSON.stringify(results));
+            if (errors.length) throw new Error(errors.join('\n'));
             await browser.close();
           })().catch(e=>{console.error(e);process.exit(1)});
           EOF
@@ -77,4 +108,7 @@ jobs:
         if: always()
         with:
           name: first-person-visual-check
-          path: first-person.png
+          path: |
+            first-person-*.png
+            firearm-*.png
+          if-no-files-found: ignore
