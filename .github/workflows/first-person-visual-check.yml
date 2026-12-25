@@ -108,5 +108,7 @@ jobs:
         if: always()
         with:
           name: first-person-visual-check
-          path: first-person-*.png
+          path: |
+            first-person-*.png
+            firearm-*.png
           if-no-files-found: ignore
