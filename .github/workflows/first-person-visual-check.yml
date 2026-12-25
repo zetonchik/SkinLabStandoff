@@ -67,7 +67,7 @@ jobs:
             const errors = [];
             if (!(pose.gripError < 1e-4)) errors.push('gripError too large: ' + pose.gripError);
             if (!(pose.calibration && pose.calibration.scale > 0.5 && pose.calibration.scale < 1.2)) errors.push('unexpected knife scale: ' + (pose.calibration && pose.calibration.scale));
-            if (!(pose.triangles > 100 && pose.triangles < 900)) errors.push('expected only the right arm on knife preview, triangles=' + pose.triangles);
+            if (!(pose.triangles > 1000 && pose.triangles < 1300)) errors.push('expected both arms (1176 triangles), got ' + pose.triangles);
             if (errors.length) { console.error('CHECK_FAILED', errors.join('; ')); await browser.close(); process.exit(1); }
             await browser.close();
           })().catch(e=>{console.error(e);process.exit(1)});

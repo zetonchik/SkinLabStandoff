@@ -11,7 +11,7 @@ _Last updated: 2026-12-25._
   - The rig is `models/first-person-arms/arms_rig.glb` (54 nodes, one `ArmsMesh` skinned mesh with 1176 triangles: 588 right-arm + 588 left-arm triangles, 18 animation clips).
   - `attachRigToViewCamera()` removes the rig's own preview `camera` node transform and applies the shipped viewmodel pose:
     `viewmodelRoot.position = (-0.02, 0.065, -0.02)`, `rotation = (π/2, -π/2, 0)`, `scale = 1`.
-  - `maskKnifeArm(rig, hideLeft)` rebuilds the index buffer from the dominant bone of each vertex and drops triangles fully owned by `*L` bones when a knife is held. Knives render 588 triangles (right arm only); firearms keep both arms (1176 triangles).
+  - Both arms stay visible in every mode (1176 triangles total: 588 left + 588 right). The temporary left-arm masking for knives was removed so the left hand is visible in the knife stance.
 - Animations:
   - Knife: `knife_idle` is split into `skinlabKnifeRestBody` (body without `hand.R`/`palm0x.R` tracks) and `skinlabKnifeGrip` (hand.R/palm quaternion tracks), so the palm keeps its knife grip while the body plays `knife_idle`. `playInspectAnimation()` plays `knife_draw` once and then returns to `knife_idle`.
   - Weapon: `guard_idle` plays full-body; `playInspectAnimation()` plays `guard_draw` once and then returns to `guard_idle`.
@@ -29,7 +29,7 @@ _Last updated: 2026-12-25._
   - Target basis in camera space (then mapped into `hand.R` space): blade direction `(-0.34, 0.60, -0.72)` = left/up/forward toward screen center, blade flat normal `(0, 0, 1)` facing the camera.
   - `knifeGripQ = Basis(-bladeDir, v2, v3) * Basis(pommel0, u2, u3)ᵀ` → Euler XYZ degrees for `weaponGripTransform.rotation`.
   - Default knife scale is `0.85`; it is no longer multiplied on every load.
-  - Default grip point: M9 = 12% from the pommel end; kunai = 23% from the pommel end.
+  - Default grip point: M9 = 12% from the pommel end (fingers just under the guard); kunai = 28% from the pommel end (middle of the handle, ring behind the fist).
 - Firearms — axis alignment:
   - Default grip point = 22% along the longest axis from the minimum end, y = 25% of height.
   - The weapon's local long axis is rotated to camera-space `(0, 0.30, -0.95)` (up/forward) with a world-space axis correction.
@@ -39,17 +39,18 @@ _Last updated: 2026-12-25._
 
 | Item | Grip rotation XYZ° | Scale | gripError | Triangles | Result |
 | --- | --- | --- | --- | --- | --- |
-| M9 Bayonet Blue Blood | 83.6, 8.3, -122.2 | 0.85 | 0 | 588 | Right hand from lower-right, blade up-left toward center, left arm hidden |
-| Kunai Luxury | 116.1, 20.6, -174.5 | 0.85 | 0 | 588 | Same framing, blade up-left, left arm hidden |
+| M9 Bayonet Blue Blood | 83.6, 8.3, -122.2 | 0.85 | 0 | 1176 | Right hand from lower-right holding the handle, blade up-left toward center; left open hand at lower-left |
+| Kunai Luxury | 116.1, 20.6, -174.5 | 0.85 | 0 | 1176 | Same framing, blade up-left, fingers wrapped around the middle of the handle; left hand visible |
 | AKR 2 YEARS | -21.7, -64.0, -64.3 | 1 | 0 | 1176 | Both hands visible, rifle held in right fist, barrel toward upper-left |
 | AWM 2 YEARS | -21.7, -64.0, -64.3 | 1 | 0 | 1176 | Same weapon pose, stable across `guard_draw` → `guard_idle` |
 
-- Live playback (not frozen) stays stable through `knife_draw`/`guard_draw` → idle for both knives and both checked weapons.
+- Live playback (not frozen) stays stable through `knife_draw`/`guard_draw` → idle for both knives and both checked weapons; both hands are visible in the knife stance.
 - Debug hooks: `window.__skinlabArm` (`mixer`, `root`, `camera`, `rig`, `weapon`, `actions`, `animationTime`), `window.__skinlabSetArmAnimation(name)`, `window.__skinlabWeaponDebug` (`gripError`, `calibration`, `bounds`, `weaponLongAxisWorld`, …), `window.__skinlabDebug`.
-- CI: `.github/workflows/first-person-visual-check.yml` opens the app in Playwright, clicks `#inspectAnim` (default = M9 knife), screenshots `first-person.png` and asserts: `gripError < 1e-4`, knife scale within 0.5…1.2, and triangle count in 100…900 (left arm masked). It no longer references the removed module-scope `viewmodelRoot`.
+- CI: `.github/workflows/first-person-visual-check.yml` opens the app in Playwright, clicks `#inspectAnim` (default = M9 knife), screenshots `first-person.png` and asserts: `gripError < 1e-4`, knife scale within 0.5…1.2, and triangle count in 1000…1300 (both arms visible). It no longer references the removed module-scope `viewmodelRoot`.
 
 ## Known limitations / next steps
 
+- Knife left hand is the rig's relaxed open guard hand from `knife_idle` (not holding anything), matching the Standoff 2 knife-ready silhouette; the knife itself is held by `hand.R` and stays locked to the palm through `knife_draw` and `knife_idle`.
 - Firearms use the rig's generic two-fist `guard_idle` guard pose; only the right palm carries the weapon anchor. The left hand does not actually grip the handguard, and there are no per-weapon pistol-grip offsets yet. During the lowest part of `guard_idle` sway the stock can be clipped by the bottom edge of the canvas.
 - Weapon scale is a single `0.62` assumption for all firearm types (currently AKR/AWM/M4A1/MP7); re-check if pistols or other proportions are added.
 - The shipped `viewmodelRoot` position was tuned for knife framing (`y = 0.065`); weapons sit lower because of the guard pose. Separate root poses per item type would be a follow-up if needed.
