@@ -3,6 +3,18 @@ import * as THREE from 'three';
 const stage = document.getElementById('stage');
 const canvas = document.querySelector('#modelWrap canvas');
 if (stage) {
+  window.__skinlabGetWeaponScreenPoint = () => {
+    const arm = window.__skinlabArm;
+    const weapon = arm?.weapon;
+    const renderCanvas = document.querySelector('#modelWrap canvas');
+    if (!weapon || !renderCanvas) return null;
+    arm.rig?.updateMatrixWorld(true);
+    arm.camera?.updateMatrixWorld(true);
+    const bounds = new THREE.Box3().setFromObject(weapon);
+    const center = bounds.getCenter(new THREE.Vector3()).project(arm.camera);
+    const rect = renderCanvas.getBoundingClientRect();
+    return { x: rect.left + (center.x * 0.5 + 0.5) * rect.width, y: rect.top + (-center.y * 0.5 + 0.5) * rect.height };
+  };
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
   let lastTap = 0;
