@@ -104,6 +104,36 @@ jobs:
           })().catch(e=>{console.error(e);process.exit(1)});
           EOF
           node skinlab-check.cjs
+      - name: Verify responsive studio controls on mobile
+        run: |
+          cat > skinlab-mobile-check.cjs <<'EOF'
+          const { chromium } = require('playwright');
+          (async () => {
+            const browser = await chromium.launch({headless:true,args:['--no-sandbox']});
+            const page = await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
+            const errors = [];
+            page.on('pageerror', e => errors.push(e.message));
+            await page.goto('http://127.0.0.1:8000/',{waitUntil:'domcontentloaded',timeout:60000});
+            await page.waitForFunction(() => document.querySelector('#selectedName')?.textContent.trim(), {timeout:30000});
+            const button = page.locator('#firstPersonView');
+            if (!(await button.isVisible())) throw new Error('First-person toggle is not visible on mobile');
+            const buttonBox = await button.boundingBox();
+            if (!buttonBox || buttonBox.y > 300) throw new Error('Primary viewer action is too far down on mobile: ' + JSON.stringify(buttonBox));
+            const width = await page.evaluate(() => ({client:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));
+            if (width.scroll > width.client + 1) throw new Error('Mobile page has horizontal overflow: ' + JSON.stringify(width));
+            await button.click();
+            await page.waitForFunction(() => document.querySelector('#stage')?.classList.contains('fps-active') && window.__skinlabArm?.root && getComputedStyle(document.querySelector('#loading')).display === 'none', {timeout:60000});
+            if ((await button.getAttribute('aria-pressed')) !== 'true') throw new Error('First-person toggle did not enter first-person mode');
+            await button.click();
+            await page.waitForFunction(() => !document.querySelector('#stage')?.classList.contains('fps-active'), {timeout:30000});
+            if ((await button.getAttribute('aria-pressed')) !== 'false') throw new Error('First-person toggle did not return to regular inspection');
+            await page.screenshot({path:'mobile-ui.png',fullPage:true});
+            if (errors.length) throw new Error(errors.join('\n'));
+            await browser.close();
+            console.log('MOBILE_UI_CHECK', JSON.stringify({viewport:'390x844',primaryActionY:buttonBox.y,horizontalOverflow:false,firstPersonToggle:true,regularInspectToggle:true}));
+          })().catch(e=>{console.error(e);process.exit(1)});
+          EOF
+          node skinlab-mobile-check.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
