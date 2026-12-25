@@ -26,7 +26,7 @@ _Last updated: 2026-12-25._
   Stored locally under `skinlab-weapon-grip-v2` (the old `skinlab-weapon-grip-config` key is ignored on purpose). The `GRIP CALIBRATION · DEBUG` panel also exposes `viewmodel_root_x/y/z` sliders; its orange/green markers are only visible while the panel is open.
 - Knives — frame-matching grip:
   - The auto-fit basis is computed from the weapon bounds in auto-fit space: `pommel0` = longest axis, `thick0` = smallest side axis (blade thickness).
-  - Target basis in camera space (then mapped into `hand.R` space): blade direction `(-0.34, 0.60, -0.72)` = left/up/forward toward screen center, blade flat normal `(0, 0, 1)` facing the camera.
+  - Target basis in camera space (then mapped into `hand.R` space): blade direction `(-0.15, 0.80, -0.58)` = forward/up with a slight tilt to the left, blade flat normal `(0, 0, 1)` facing the camera.
   - `knifeGripQ = Basis(-bladeDir, v2, v3) * Basis(pommel0, u2, u3)ᵀ` → Euler XYZ degrees for `weaponGripTransform.rotation`.
   - Default knife scale is `0.85`; it is no longer multiplied on every load.
   - Default grip point: M9 = 12% from the pommel end (fingers just under the guard); kunai = 28% from the pommel end (middle of the handle, ring behind the fist).
@@ -39,8 +39,8 @@ _Last updated: 2026-12-25._
 
 | Item | Grip rotation XYZ° | Scale | gripError | Triangles | Result |
 | --- | --- | --- | --- | --- | --- |
-| M9 Bayonet Blue Blood | 83.6, 8.3, -122.2 | 0.85 | 0 | 1176 | Right hand from lower-right holding the handle, blade up-left toward center; left open hand at lower-left |
-| Kunai Luxury | 116.1, 20.6, -174.5 | 0.85 | 0 | 1176 | Same framing, blade up-left, fingers wrapped around the middle of the handle; left hand visible |
+| M9 Bayonet Blue Blood | 88.9, -2.6, -140.5 | 0.85 | 0 | 1176 | Right hand at lower-right holding the handle, blade points up/forward with a slight tilt to the left; left open hand at lower-left, elbows off-screen |
+| Kunai Luxury | 122.3, 1.5, 175.9 | 0.85 | 0 | 1176 | Same framing, blade up/forward with a slight left tilt, fingers wrapped around the middle of the handle, ring behind the fist; left hand visible |
 | AKR 2 YEARS | -21.7, -64.0, -64.3 | 1 | 0 | 1176 | Both hands visible, rifle held in right fist, barrel toward upper-left |
 | AWM 2 YEARS | -21.7, -64.0, -64.3 | 1 | 0 | 1176 | Same weapon pose, stable across `guard_draw` → `guard_idle` |
 
