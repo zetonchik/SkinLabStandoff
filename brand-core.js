@@ -26,8 +26,11 @@ if (!canvas || !trigger) {
     const key = new THREE.DirectionalLight(0xf4fbff, 3.2);
     key.position.set(2.5, 3.5, 4);
     scene.add(key);
-    const rim = new THREE.PointLight(0x35dfff, 4.2, 9);
+    const rim = new THREE.PointLight(0x35dfff, 5.2, 9);
     rim.position.set(-2.2, 0.4, -1.5);
+    const front = new THREE.PointLight(0x8beeff, 2.8, 7);
+    front.position.set(0.1, 0.4, 3.2);
+    scene.add(front);
     scene.add(rim);
     const warm = new THREE.PointLight(0x8c9dff, 1.8, 7);
     warm.position.set(1.6, -2, 1.4);
@@ -36,8 +39,9 @@ if (!canvas || !trigger) {
     const orb = new THREE.Group();
     scene.add(orb);
     const shellMat = new THREE.MeshPhysicalMaterial({
-      color: 0x7897ad, metalness: 0.94, roughness: 0.19,
-      clearcoat: 1, clearcoatRoughness: 0.12
+      color: 0x3d91b5, metalness: 0.62, roughness: 0.22,
+      emissive: 0x062d40, emissiveIntensity: 0.72,
+      clearcoat: 1, clearcoatRoughness: 0.1
     });
     const darkMat = new THREE.MeshStandardMaterial({
       color: 0x0b1c2a, metalness: 0.92, roughness: 0.24
