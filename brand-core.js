@@ -2,6 +2,7 @@ import * as THREE from 'three';
 
 const canvas = document.getElementById('brandCoreCanvas');
 const trigger = document.getElementById('brandCore');
+const label = document.getElementById('brandCoreState');
 if (!canvas || !trigger) {
   // The main interface remains fully usable if WebGL is unavailable.
 } else {
@@ -96,7 +97,7 @@ if (!canvas || !trigger) {
     let hovered = false;
     const pointer = new THREE.Vector2();
     const clock = new THREE.Clock();
-    trigger.addEventListener('click', () => { state = (state + 1) % states.length; });
+    trigger.addEventListener('click', () => { state = (state + 1) % states.length; if (label) label.textContent = 'CORE / 0' + (state + 1); });
     trigger.addEventListener('pointermove', event => {
       const rect = trigger.getBoundingClientRect();
       pointer.set(((event.clientX - rect.left) / rect.width - 0.5) * 2,
