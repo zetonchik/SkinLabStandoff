@@ -158,3 +158,5 @@ init3D();renderList();selectItem(items[0]);
 (()=>{const c=document.getElementById('snow'),x=c.getContext('2d');let w,h,flakes=[];function size(){w=c.width=innerWidth*devicePixelRatio;h=c.height=innerHeight*devicePixelRatio;c.style.width=innerWidth+'px';c.style.height=innerHeight+'px';flakes=Array.from({length:Math.min(115,Math.floor(innerWidth/11))},()=>({x:Math.random()*w,y:Math.random()*h,r:(Math.random()*1.7+.5)*devicePixelRatio,v:(Math.random()*1.1+.35)*devicePixelRatio,s:(Math.random()-.5)*.45*devicePixelRatio,a:Math.random()*.55+.2}))}function draw(){x.clearRect(0,0,w,h);for(const f of flakes){x.beginPath();x.fillStyle=`rgba(190,239,255,${f.a})`;x.arc(f.x,f.y,f.r,0,Math.PI*2);x.fill();f.y+=f.v;f.x+=f.s+Math.sin(f.y*.006)*.25*devicePixelRatio;if(f.y>h+5){f.y=-5;f.x=Math.random()*w}if(f.x<0)f.x=w;if(f.x>w)f.x=0}requestAnimationFrame(draw)}addEventListener('resize',size);size();draw()})();
 </script>
 </body></html>
+
+<!-- skinlab: browser verification trigger -->
