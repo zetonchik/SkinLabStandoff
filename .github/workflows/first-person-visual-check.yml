@@ -141,4 +141,5 @@ jobs:
           path: |
             first-person-*.png
             firearm-*.png
+            mobile-ui.png
           if-no-files-found: ignore
