@@ -63,15 +63,12 @@ jobs:
               if (!(pose.calibration && pose.calibration.scale > 0.5 && pose.calibration.scale < 1.2)) throw new Error(knife.file + ': unexpected knife scale');
               if (!(pose.triangles > 1000 && pose.triangles < 1300)) throw new Error(knife.file + ': expected both arms visible, got ' + pose.triangles + ' triangles');
               if (!pose.handL) throw new Error(knife.file + ': left hand is not present in the debug pose');
-              const box = await page.locator('#modelWrap canvas').boundingBox();
-              let clicked = false;
-              for (const [fx,fy] of [[.5,.5],[.45,.5],[.55,.5],[.5,.45],[.5,.55],[.4,.5],[.6,.5],[.45,.45],[.55,.55]]) {
-                await page.mouse.click(box.x + box.width*fx, box.y + box.height*fy);
-                await page.waitForTimeout(180);
-                clicked = await page.evaluate(() => window.__skinlabArm?.actions?.some(a => a[0] === 'knife_draw'));
-                if (clicked) break;
-              }
-              if (!clicked) throw new Error(knife.file + ': clicking the visible knife did not start knife_draw');
+              const point = await page.evaluate(() => window.__skinlabGetWeaponScreenPoint?.());
+              if (!point) throw new Error(knife.file + ': could not locate projected knife center');
+              await page.mouse.click(point.x, point.y);
+              await page.waitForTimeout(250);
+              const clicked = await page.evaluate(() => window.__skinlabArm?.actions?.some(a => a[0] === 'knife_draw'));
+              if (!clicked) throw new Error(knife.file + ': clicking projected knife center did not start knife_draw');
               await page.screenshot({path:'first-person-' + i + '.png'});
               results.push({knife:knife.file,attachedTo:pose.attachedTo,gripError:pose.gripError,triangles:pose.triangles,inspectClick:true});
             }
