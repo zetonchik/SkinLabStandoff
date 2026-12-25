@@ -58,7 +58,7 @@ jobs:
                   triangles, handL, activeActions: arm.actions
                 };
               });
-              if (pose.attachedTo !== 'hand.R') throw new Error(knife.file + ': knife is not attached to hand.R (' + pose.attachedTo + ')');
+              if (!pose.handIsBone || String(pose.attachedTo || '').toLowerCase().replace(/[^a-z0-9]/g,'') !== 'handr') throw new Error(knife.file + ': knife is not attached to the right-hand bone (' + pose.attachedTo + ')');
               if (!(pose.gripError < 1e-4)) throw new Error(knife.file + ': gripError too large: ' + pose.gripError);
               if (!(pose.calibration && pose.calibration.scale > 0.5 && pose.calibration.scale < 1.2)) throw new Error(knife.file + ': unexpected knife scale');
               if (!(pose.triangles > 1000 && pose.triangles < 1300)) throw new Error(knife.file + ': expected both arms visible, got ' + pose.triangles + ' triangles');
