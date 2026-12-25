@@ -46,8 +46,7 @@ jobs:
             await page.waitForTimeout(1200);
             await page.screenshot({path:'first-person.png'});
             console.log('FINAL_POSE',JSON.stringify(await page.evaluate(()=>({
-              viewmodelPosition:viewmodelRoot.position.toArray(),
-              viewmodelRotation:viewmodelRoot.rotation.toArray(),
+              debug:window.__skinlabDebug,
               weapon:window.__skinlabWeaponDebug
             }))));
             await browser.close();
