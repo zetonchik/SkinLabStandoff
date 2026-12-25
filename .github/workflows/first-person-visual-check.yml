@@ -36,6 +36,14 @@ jobs:
             page.on('console', m => { if(m.type()==='error') errors.push('CONSOLE_ERROR ' + m.text()); });
             await page.goto('http://127.0.0.1:8000/',{waitUntil:'domcontentloaded',timeout:60000});
             await page.waitForFunction(() => document.querySelector('#selectedName')?.textContent.trim(), {timeout:30000});
+            const coreState = await page.locator('#brandCoreState').textContent();
+            if (!coreState?.includes('01')) throw new Error('Brand core did not initialize in state 01');
+            await page.locator('#brandCore').click();
+            if (!(await page.locator('#brandCoreState').textContent()).includes('02')) throw new Error('Brand core did not switch to state 02');
+            await page.locator('#brandCore').click();
+            if (!(await page.locator('#brandCoreState').textContent()).includes('03')) throw new Error('Brand core did not switch to state 03');
+            await page.locator('#brandCore').click();
+            if (!(await page.locator('#brandCoreState').textContent()).includes('01')) throw new Error('Brand core did not cycle back to state 01');
             const knives = await page.evaluate(() => window.__skinlabGetKnifeItems?.() || []);
             if (!knives.length) throw new Error('No knife options exposed by the app');
             const results = [];
@@ -72,6 +80,24 @@ jobs:
               await page.screenshot({path:'first-person-' + i + '.png'});
               results.push({knife:knife.file,attachedTo:pose.attachedTo,gripError:pose.gripError,triangles:pose.triangles,inspectClick:true});
             }
+            const firearms = await page.evaluate(() => window.__skinlabGetFirearmItems?.() || []);
+            if (!firearms.some(x=>x.type==='AKR') || !firearms.some(x=>x.type==='AWM') || !firearms.some(x=>x.type==='MP7')) throw new Error('AKR/AWM/MP7 regression fixtures are missing');
+            const firearmResults = [];
+            for (let i=0; i<firearms.length; i++) {
+              const item = firearms[i];
+              await page.locator('#weaponSlot').selectOption(item.file);
+              await page.waitForFunction(file => window.__skinlabWeaponDebug?.file === file && window.__skinlabArm?.root && getComputedStyle(document.querySelector('#loading')).display === 'none', item.file, {timeout:60000});
+              const pose = await page.evaluate(() => {
+                const arm=window.__skinlabArm, dbg=window.__skinlabWeaponDebug;
+                let triangles=0; arm.rig.traverse(o=>{if(o.isSkinnedMesh&&o.geometry&&o.geometry.index)triangles+=o.geometry.index.count/3});
+                return {file:dbg.file,attachedTo:dbg.attachedTo,handIsBone:dbg.handIsBone,triangles,handL:window.__skinlabDebug?.handL};
+              });
+              if (!pose.handIsBone || String(pose.attachedTo||'').toLowerCase().replace(/[^a-z0-9]/g,'')!=='handr') throw new Error(item.type+': firearm is not attached to right-hand bone');
+              if (!(pose.triangles>1000&&pose.triangles<1300) || !pose.handL) throw new Error(item.type+': both arms are not visible');
+              await page.screenshot({path:'firearm-'+item.type+'.png'});
+              firearmResults.push({type:item.type,file:item.file,attachedTo:pose.attachedTo,triangles:pose.triangles});
+            }
+            console.log('FIREARM_CHECK_RESULTS', JSON.stringify(firearmResults));
             console.log('KNIFE_CHECK_RESULTS', JSON.stringify(results));
             if (errors.length) throw new Error(errors.join('\n'));
             await browser.close();
