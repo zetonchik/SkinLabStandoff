@@ -178,3 +178,11 @@ Glove architecture decision: a shared first-person hand/arm rig with interchange
 - **Untouched.** `weaponLongAxisWorld`, `rig.rotation`, `skinlabKnifeAnchor`, GLTFLoader/ITEMS pipeline, left hand visibility for knives; arms rig stays at 1176 tris.
 - **Verification (local, 2026-12-28).** `node --check` exit 0; `all_fps.mjs` exit 0 (7 knives + 14 firearms, `gripError 0`, `scale 0.85/0.78` unchanged); `ci_check.mjs` exit 0; `inspect_check.mjs` exit 0; screenshots `tools/shots/final_M9_page.png`, `final_Fang_page.png`, `final_Karambit_page.png`, `final_Butterfly_page.png`, sheet `tools/shots/sheet_final_knives.png`.
 - **Next.** Snow effect on canvas `#snow` (<=40 flakes, alpha 0.1-0.38, opacity .55), then items 2, 4, 5; item 3 after a Sketchfab token.
+
+## Noticeable falling snow on the background (2026-12-28)
+
+- **Change.** `#snow` canvas moved above the main panels (`z-index: 3`, still `pointer-events: none`, `opacity: .55`, below the sticky topbar `z-index: 20` and toasts) so the snowfall is visible on the page background instead of being hidden behind the semi-opaque `.panel` surfaces.
+- **Flakes.** Still capped at `<= 40` (`min(40, max(18, floor(innerWidth / 18)))`: 40 on desktop 1600, 21 on mobile 390). Per-flake alpha `0.12–0.38` (within `0.10–0.38`); each flake is a soft radial halo (`rgba(226,246,255,a) -> transparent`, radius `2.6r`) plus a bright core (`rgba(240,250,255,a)`, radius `r = 1.1–2.9 * dpr`), slower fall `0.45–1.35 px/frame` with sinusoidal drift.
+- **Robustness.** Canvas size and flakes are rebuilt on every `resize` (so mobile rotation/viewport changes re-seed flakes); `prefers-reduced-motion: reduce` draws a single static frame (and redraws on resize) instead of animating.
+- **Verification (local, 2026-12-28).** `snow_check.mjs`: desktop 1600x1000 canvas 1600x1000, 3804 non-transparent px, max alpha 154, `z-index 3`, `opacity .55`, LOGS `[]`; mobile 390x844: 2118 non-transparent px after resize; screenshots `tools/shots/snow_a.png`, `tools/shots/snow_mobile.png`. `node --check` exit 0; `ci_check.mjs`, `all_fps.mjs`, `inspect_check.mjs` re-run green.
+- **Next.** Item 2: previews for placeholder items — re-check standoff-cheat.ru `im=1`, widen fuzzy matching for fopzo assets, then a styled 2D template per category.
