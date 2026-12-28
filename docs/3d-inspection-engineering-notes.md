@@ -144,3 +144,10 @@ Glove architecture decision: a shared first-person hand/arm rig with interchange
 - **Result.** AWM "2 YEARS": gloved left hand wraps the fore-end, fingers over the top, thumb tucked along the side of the fore-end; right hand stays on the pistol grip.
 - **Verification.** `node --check` on extracted module exit 0; CI run `52275754666` (AKR commit `86e781b`) success; AWM screenshot `tools/shots/step5_awm_open_page.png`.
 - **Next.** Item 3: MP7.
+
+## Open-hand wrap grip, step 5 / item 3: MP7 (2026-12-28)
+
+- **Change.** Added the `^mp7_` entry to `SUPPORT_PRESETS` with `tcurl:[55,40,25]` so the MP7 thumb tucks around its wide polymer fore-end like the AWM preset.
+- **Result.** MP7 "R1NA": gloved left hand wraps the fore-end in front of the magazine well, fingers over the top of the handguard, thumb along its side; right hand stays on the pistol grip.
+- **Verification.** `node --check` on extracted module exit 0; CI run `52276004424` (AWM commit `c8cdba9`) success; MP7 screenshot `tools/shots/step5_mp7_open_page.png`.
+- **Next.** Item 4: M4A1.
