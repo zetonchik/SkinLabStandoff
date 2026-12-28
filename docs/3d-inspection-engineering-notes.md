@@ -158,3 +158,13 @@ Glove architecture decision: a shared first-person hand/arm rig with interchange
 - **Result.** M4A1 "BUBBLEGUM": gloved left hand comes from the lower left, fingers wrap over the top of the handguard from the left side, thumb tucked; right hand stays on the pistol grip / trigger.
 - **Verification.** `node --check` on extracted module exit 0; M4A1 preset probe sheet `tools/shots/sheet_m4.png`; M4A1 screenshot `tools/shots/step5_m4a1_open_page.png`.
 - **Next.** Item 5: Deagle (right hand on grip, left hand hidden or supporting).
+
+## Open-hand wrap grip, step 5 / item 5: Deagle (2026-12-28)
+
+- **Model.** No Standoff 2 Deagle GLB was available, so `models/deagle_standoff_2.glb` was assembled from the community CS-style `deagle.glb` + `pist_deagle.tga` (github.com/yashrajbharti/gun, Desert Eagle model): rotated 180 deg around Y so the muzzle points +Z like the other firearm GLBs, diffuse TGA embedded as JPEG `baseColorTexture`, PBR factors tuned (`metallic 0.35`, `roughness 0.55`, `doubleSided`). Mesh: 9609 verts / 8723 tris, bounds x[0.54,1.84] y[-4.47,1.59] z[3.15,14.51].
+- **Catalog.** New item `DEAGLE • BASE MODEL` (`type: Deagle`, `cat: Deagle`, `rarity: Базовое`), 3627 items, filter button `Deagle`, `#weaponSlot` / random weapon / `__skinlabGetFirearmItems` include Deagle, icon label `DGL`, model thumbnail `thumbs/deagle_standoff_2.png` (so the catalog has no 404 console errors).
+- **Pistol rule.** `isPistolFile()` regex (`deagle|pistol|glock|usp|p350|g22|tec9|fiveseven|revolver|cz75`); in `applySupportHandGrip()` the left arm bones `upper_arm.L`, `forearm.L`, `hand.L` get `visible=false` for pistols and the support-hand IK is skipped; the left-hand IK target in `applyViewmodelTune()` is also null for pistols. Right hand stays attached to `handR` (`gripError 7.9e-17`).
+- **Fit.** Deagle-specific (`file === 'deagle_standoff_2.glb'`): `weaponLength 0.30` (instead of 0.62) so the auto-fit scale is camera-friendly; grip point along `0.21` of length and `0.17` of height (pistol grip, below the slide), targetPoint 0; calibration rotation `[-21.66,-64.01,-64.25]`, scale 1.
+- **Result.** First-person loadout: right hand wraps the pistol grip, slide/barrel forward-left, left arm completely hidden; `attachedTo: handR`, `tris 1176` (arms rig unchanged). Screenshot `tools/shots/step5_deagle3_page.png` / crop `tools/shots/crop_step5_deagle3.png`.
+- **Verification (local, 2026-12-28).** `node --check` exit 0; `hand_probe` LOGS `[]` (no 404); `all_fps.mjs` exit 0 for all 7 knives + 14 firearms (Deagle `tris 8723` weapon, `err 0`, `scale 1`); `inspect_check.mjs` exit 0; `ci_check.mjs` exit 0 (AKR tris 1176, gripError 6.2e-17).
+- **Next.** Item 6: knives (right hand wraps the handle, thumb on the guard, not a fist).
