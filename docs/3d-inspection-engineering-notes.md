@@ -151,3 +151,10 @@ Glove architecture decision: a shared first-person hand/arm rig with interchange
 - **Result.** MP7 "R1NA": gloved left hand wraps the fore-end in front of the magazine well, fingers over the top of the handguard, thumb along its side; right hand stays on the pistol grip.
 - **Verification.** `node --check` on extracted module exit 0; CI run `52276004424` (AWM commit `c8cdba9`) success; MP7 screenshot `tools/shots/step5_mp7_open_page.png`.
 - **Next.** Item 4: M4A1.
+
+## Open-hand wrap grip, step 5 / item 4: M4A1 (2026-12-28)
+
+- **Change.** Added the `^m4a1_` entry to `SUPPORT_PRESETS` (`t:0.17, dr:0.06, du:0.03, tcurl:[55,40,25]`) so the support hand sits a little further back on the M4A1's round handguard and the thumb tucks around it.
+- **Result.** M4A1 "BUBBLEGUM": gloved left hand comes from the lower left, fingers wrap over the top of the handguard from the left side, thumb tucked; right hand stays on the pistol grip / trigger.
+- **Verification.** `node --check` on extracted module exit 0; M4A1 preset probe sheet `tools/shots/sheet_m4.png`; M4A1 screenshot `tools/shots/step5_m4a1_open_page.png`.
+- **Next.** Item 5: Deagle (right hand on grip, left hand hidden or supporting).

@@ -496,7 +496,7 @@ function curlChain(rig,names,axisWorld,angles){
 
 /* ===== Firearm support hand: open left hand wraps the fore-end (anchor-local target + 2-bone IK + finger curl) ===== */
 const SUPPORT_DEFAULTS={shoulder:[0.08,-0.12,-0.99],pole:[-0.55,-1,-0.25],t:0.19,dr:0.06,du:0.03,off:0.03,gdir:1,nr:1,nu:0,na:0,roll:0,reach:0.97,curl:[60,75,40],tcurl:[35,25,15],enabled:true};
-const SUPPORT_PRESETS={'^awm_':{tcurl:[55,40,25]},'^mp7_':{tcurl:[55,40,25]}};
+const SUPPORT_PRESETS={'^awm_':{tcurl:[55,40,25]},'^mp7_':{tcurl:[55,40,25]},'^m4a1_':{t:0.17,dr:0.06,du:0.03,tcurl:[55,40,25]}};
 let supportGrip=null;
 function initSupportGrip(rig,item,anchor,weapon){
   try{
