@@ -137,3 +137,10 @@ Glove architecture decision: a shared first-person hand/arm rig with interchange
 - **AKR result.** AKR "2 YEARS": the gloved left hand wraps the handguard (fingers over the top, fingertips emerge on the right side, thumb resting on the handguard top), the right hand stays on the pistol grip (`attachedTo: handR`); `weaponLongAxisWorld`, `rig.rotation`, GLTF/item pipeline untouched.
 - **Verification (local, 2026-12-28).** `ci_check.mjs` exit 0 (AKR gripError 5.6e-17, scale 1, tris 1176); `all_fps.mjs` exit 0 (7 knives + 13 firearms); `inspect_check.mjs` exit 0; step screenshot `tools/shots/step5_akr_open_page.png`.
 - **Next.** Item 2: AWM (left hand on the fore-end, thumb not sticking out; right on the grip), then MP7, M4A1, Deagle and the knife wrap.
+
+## Open-hand wrap grip, step 5 / item 2: AWM (2026-12-28)
+
+- **Change.** `SUPPORT_PRESETS` is now matched by file-name regex (`^awm_`), AWM override `tcurl:[55,40,25]` (thumb curls further around the narrow fore-end instead of sticking out to the right). `SUPPORT_PRESETS` lookup in `initSupportGrip()` iterates the regex keys and merges matching presets.
+- **Result.** AWM "2 YEARS": gloved left hand wraps the fore-end, fingers over the top, thumb tucked along the side of the fore-end; right hand stays on the pistol grip.
+- **Verification.** `node --check` on extracted module exit 0; CI run `52275754666` (AKR commit `86e781b`) success; AWM screenshot `tools/shots/step5_awm_open_page.png`.
+- **Next.** Item 3: MP7.

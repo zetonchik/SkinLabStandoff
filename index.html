@@ -496,7 +496,7 @@ function curlChain(rig,names,axisWorld,angles){
 
 /* ===== Firearm support hand: open left hand wraps the fore-end (anchor-local target + 2-bone IK + finger curl) ===== */
 const SUPPORT_DEFAULTS={shoulder:[0.08,-0.12,-0.99],pole:[-0.55,-1,-0.25],t:0.19,dr:0.06,du:0.03,off:0.03,gdir:1,nr:1,nu:0,na:0,roll:0,reach:0.97,curl:[60,75,40],tcurl:[35,25,15],enabled:true};
-const SUPPORT_PRESETS={};
+const SUPPORT_PRESETS={'^awm_':{tcurl:[55,40,25]}};
 let supportGrip=null;
 function initSupportGrip(rig,item,anchor,weapon){
   try{
@@ -512,7 +512,7 @@ function initSupportGrip(rig,item,anchor,weapon){
     weapon.traverse(o=>{if(o.isMesh&&o.geometry&&o.geometry.attributes.position){const pos=o.geometry.attributes.position;for(let i=0;i<pos.count;i+=2){v.fromBufferAttribute(pos,i).applyMatrix4(o.matrixWorld).applyMatrix4(camInv);const t=v.clone().sub(anchorCam).dot(A);if(t>tmax)tmax=t;if(t<tmin)tmin=t}}});
     const anchorWorldQ=anchor.getWorldQuaternion(new THREE.Quaternion());
     const toLocalDir=d=>d.clone().applyQuaternion(anchorWorldQ.clone().invert()).normalize();
-    const preset=Object.assign({},SUPPORT_PRESETS[item.file]||{});
+    const preset={};for(const k in SUPPORT_PRESETS){if(new RegExp(k).test(item.file))Object.assign(preset,SUPPORT_PRESETS[k])}
     supportGrip={anchor,item:item.name,file:item.file,tmin,tmax,aL:toLocalDir(A),rL:toLocalDir(right),uL:toLocalDir(upP),preset};
   }catch(err){console.warn('support grip init skipped',err);supportGrip=null}
 }
