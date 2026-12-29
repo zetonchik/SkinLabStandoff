@@ -276,3 +276,33 @@ Goal: a real phone layout at 390x844 while keeping the inspect window dominant (
 - **Snow.** Formula `min(52, max(26, round(innerWidth/26)))` yields exactly 26 flakes at 390px (measured `flakes: 26`, 6 alpha buckets, 3 sprites).
 - **Verification (local, 2026-12-29).** `python tools/html_js_check.py` rc 0. `p3_mobile.mjs` (390x844 mobile, touch emulation): INIT overflowX 0, small/bad/under44 all empty, H1/chip rects as above, snow 26, hint short inline; drawer closed/open states; 2D Tiger selected from drawer -> drawer auto-closed, `touchable true`, reset enabled, hint text swapped, img 296px; pinch/pan/reset numbers as above; Loadout metrics as above; FPS toggle enters/exits (`aria-pressed` true/false, drawer pill `display:none` in FPS, fpv y=288); desktop resize -> catalog back to `position:relative` 304x664, drawer elements `display:none`, overflowX 0, card 58px, hint restored; LOGS `[]`. Regressions: `catalog_check.mjs` all green (2D Tiger `./previews/44003.webp`, removed category empty, placeholders 0, filter nav, back to 3D, mobile overflowX 0, LOGS []); `ui_audit.mjs` desktop overflowX 0, mobile overflowX 0 and `small: []`; `ci_check.mjs` LOADOUT AKR 2 YEARS gripError 6.8e-17, tris 1176. Screenshots: `tools/shots/p3_mobile_viewer.png`, `p3_mobile_drawer.png`, `p3_mobile_2d.png`, `p3_mobile_2d_zoom.png`, `p3_mobile_loadout.png`, `p3_mobile_fps.png`, `p3_desktop_regression.png`.
 - **Next.** P.4 full regression sweep (ci_check, all_fps, inspect_check, catalog_check, ui_audit, ux_check, perf_check, snow checks, p1/p2 scripts) and final report.
+
+## P.4 Регрессионный свип и финальный отчёт (2026-12-29)
+
+Цель: после П.1–П.3 прогнать все проверки заново и зафиксировать итоговое состояние. `index.html` и ассеты сайта в этом шаге не менялись — коммит только `docs/3d-inspection-engineering-notes.md`.
+
+- **Правка инструмента, не сайта.** `tools/fps_helpers.mjs` `listItems()` теперь берёт из `#knifeSlot`/`#weaponSlot` только опции с `.glb`. После П.1 в селектах кроме 21 3D-модели лежат и 2D-превью (`value = "2d:<id>"`, например `«Scorpion» Box`), у которых нет first-person loadout; из-за них `all_fps.mjs` падал на 22-й карточке («card not found»). Это ограничение скрипта, а не регрессия сайта: `enterFps()` и раньше кликал только по 3D-карточкам. После правки `all_fps` проверяет ровно 21 GLB (7 ножей + 14 огнестрела).
+- **Сводка проверок (локально, headless Chrome / SwiftShader, 2026-12-29).**
+
+| Проверка | rc | Ключевые метрики |
+|---|---|---|
+| `html_js_check.py` | 0 | 5 inline-скриптов, синтаксис main-module ok |
+| CI `first-person-visual-check` (run 52504034556, `42dd723`) | success | gripError < 1e-4, `#brandCore` 01→02→03→01, mobile fpv y <= 300 |
+| `ci_check.mjs` | 0 | `LOADOUT • AKR • 2 YEARS`: gripError 1.4e-17, tris 1176, scale 1, actions `guard_idle` 0.32, canvas 1038x432 |
+| `all_fps.mjs` | 0 | 21/21 моделей: `err = 0`, `attachedTo = handR`, scale 0.78–1; tris от 976 (Scorpion) до 11198 (M4A1 Bubblegum); 7 ножей + 14 огнестрела (7 AKR, 4 AWM, M4A1, MP7, Deagle) |
+| `p3_mobile.mjs` | 0 | 390x844: overflowX 0, `small/bad/under44` пусты, H1 bottom 142 / chip top 151, snow 26, drawer open/close, 2D pinch/pan/reset, Loadout 3 колонки, FPS toggle, desktop resize; LOGS `[]` |
+| `inspect_check.mjs` | 0 | inspect 1800 мс → возврат в `knife_idle`, фокус в поиске не сбрасывает инспект, LOGS `[]` |
+| `catalog_check.mjs` | 0 | 60→120 карточек после скролла, AKR 99, `AKR "Tiger"` → `./previews/44003.webp`, удалённая категория → `0 из 1292` + empty state, плейсхолдеров 0, стрелки фильтров, возврат к 3D `AKR • DIGITAL BURST`, mobile overflowX 0, LOGS `[]` |
+| `ui_audit.mjs` | 0 | DESKTOP: overflowX 0, `small: []`, `bad: []`, `under44: []`; MOBILE: overflowX 0, `small: []`, `bad: []`, `under44: []`, `#firstPersonView` y=256 h=44 |
+| `ux_check.mjs` | 0 | фильтры/алиасы/избранное/empty-reset, deep links `#AKR_Tiger` / `#AKR_2_YEARS`, 3D↔2D Loadout Lab (gripError 4.2e-17 / 7.5e-17), mobile overflowX 0, LOGS `[]` |
+| `perf_check.mjs` | 0 | idle: 0 рендеров/с, 59 skip/с, pixelRatio 1, drawCalls 2, nodes 8008, heap 4.71 MB; каталог-стресс: Task 216.3 мс, Script 151.8 мс; LOGS `[]` |
+| `snow_check.mjs` | 0 | 1600x1000: opacity 0.55, z 3, непрозрачных px 3610, maxAlpha 186; 390x844: 1471 px, maxAlpha 168; LOGS `[]` |
+| `snow_motion.mjs` | 0 | 1.6 млн сэмплов, изменилось 3573 px, сильно сместилось 2049 px, 9 rAF/500 мс; mobile 1989→2007 px; только warning `willReadFrequently` |
+| `p1_check.mjs` | 0 | `1292 скинов`, `1292 из 1292`, 10 чипов, 21 GLB, 580 коллекций, 253 алиаса, `cardsWithoutImg 0`, mobile overflowX 0; LOGS `[]` |
+| `p2_shots.mjs` | 0 | Inter/Rajdhani, карточка 58 px, viewer 1200 / каталог 304, брендированный PNG 1.65 МБ (3D) и 1.63 МБ (2D), mobile overflowX 0; LOGS `[]` |
+| `brand_core_shots.mjs` | 0 | `CORE / 01 → 02 → 03 → 01`, canvas `display:none`, mobile 44x44, overflowX 0; LOGS `[]` |
+| `perf_capture_test.mjs` | 0 | `skin-lab-akr_2_years__standoff_2-glb.png`, 1 650 756 Б |
+
+- **Итоговое состояние сайта.** Каталог: 1292 скина (1271 превью + 21 GLB), 10 чипов категорий, без косметики и плейсхолдеров. П.2: Inter + Rajdhani, компактные карточки 58 px с цветной полосой редкости и активной обводкой, тёмная студия с мягким свечением, модель +14 % крупнее, микро-анимации, снимок с брендингом SKIN LAB (3D/2D/loadout). П.3: мобила 390x844 — выдвижной bottom-sheet каталога, окно осмотра первым экраном, шрифты >= 12 px (`small: []`), тапы 44 px (`bad/under44: []`), 2D-вьюер со свайпом/щипком/сбросом, Loadout Lab в 3 колонки, 26 снежинок. Снег: 52/26 хлопьев, 3 спрайта, один rAF-цикл.
+- **Скрины.** Десктоп: `tools/shots/p3_desktop_regression.png` (финальный регресс, 1600x1000). Мобила 390x844: `p3_mobile_viewer.png`, `p3_mobile_drawer.png`, `p3_mobile_2d.png`, `p3_mobile_2d_zoom.png`, `p3_mobile_loadout.png`, `p3_mobile_fps.png`. Плюс ранее: `p2_branded_3d.png`, `p2_branded_2d.png`, `p1_catalog_desktop.png`.
+- **Что можно добавить дальше.** (1) Больше 3D-моделей: сейчас 21 GLB; остальные 1271 — 2D-превью. Нужен источник GLB (Sketchfab API-токен / GameBanana-выгрузки) — без него новые модели не появятся. (2) Шаринг лоадаута ссылкой (сейчас сохраняется только в `localStorage`). (3) Сравнение двух предметов side-by-side. (4) Авто-снижение/отключение снега при `prefers-reduced-motion` или низком FPS. (5) Service worker для офлайн-кэша превью и шрифтов. (6) История просмотров / «недавние».
