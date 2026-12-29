@@ -727,8 +727,9 @@ function curlChain(rig,names,axisWorld,angles){
 }
 
 /* ===== Firearm support hand: open left hand wraps the fore-end (anchor-local target + 2-bone IK + finger curl) ===== */
-const SUPPORT_DEFAULTS={shoulder:[0.08,-0.12,-0.99],pole:[-0.55,-1,-0.25],t:0.19,dr:0.06,du:0.03,off:0.03,gdir:1,nr:1,nu:0,na:0,roll:0,reach:0.97,curl:[60,75,40],tcurl:[35,25,15],enabled:true};
-const SUPPORT_PRESETS={'^awm_':{tcurl:[55,40,25]},'^mp7_':{tcurl:[55,40,25]},'^m4a1_':{t:0.17,dr:0.06,du:0.03,tcurl:[55,40,25]}};
+const SUPPORT_DEFAULTS={shoulder:[0.08,-0.12,-0.99],pole:[-0.55,-1,-0.25],t:0.19,dr:0.06,du:0.03,off:0.03,gdir:1,nr:1,nu:0,na:0,roll:0,reach:0.97,curl:[60,75,40],tcurl:[35,25,15],tube:null,tubeR:0.063,tubeU:0.066,enabled:true};
+/* ^akr_: open left hand wraps the fore-end tube (handguard centre r0.063/u0.086 at t0.31) — fingers over the top, thumb around the right face, left elbow below the frame */
+const SUPPORT_PRESETS={'^akr_':{tube:[0.084,0.025],tubeR:0.063,tubeU:0.086,t:0.31,roll:330,shoulder:[0.65,-0.5,-0.9],pole:[1.2,-1,-1],reach:1.0,curl:[35,50,30],tcurl:[10,10,10]},'^awm_':{tcurl:[55,40,25]},'^mp7_':{tcurl:[55,40,25]},'^m4a1_':{t:0.17,dr:0.06,du:0.03,tcurl:[55,40,25]}};
 let supportGrip=null;
 function initSupportGrip(rig,item,anchor,weapon){
   try{
@@ -778,14 +779,22 @@ function applySupportHandGrip(){
   const Aw=supportGrip.aL.clone().applyQuaternion(aq).normalize();
   const Rw=supportGrip.rL.clone().applyQuaternion(aq).normalize();
   const Uw=supportGrip.uL.clone().applyQuaternion(aq).normalize();
-  const Cl=supportGrip.aL.clone().multiplyScalar(P.t).addScaledVector(supportGrip.rL,P.dr).addScaledVector(supportGrip.uL,P.du);
   const g1=Aw.clone().multiplyScalar(P.gdir>=0?1:-1).normalize();
   const n1=Rw.clone().multiplyScalar(P.nr).addScaledVector(Uw,P.nu).addScaledVector(Aw,P.na);
   n1.addScaledVector(g1,-n1.dot(g1));
   if(n1.lengthSq()<1e-8)return;n1.normalize();
   const w1=new THREE.Vector3().crossVectors(n1,g1).normalize();
   if(P.roll){const qr=new THREE.Quaternion().setFromAxisAngle(g1,P.roll*Math.PI/180);n1.applyQuaternion(qr);w1.applyQuaternion(qr)}
-  const Cw=anchor.localToWorld(Cl.clone()).addScaledVector(n1,-(P.off||0));
+  let dbgG=null;
+  let Cw;
+  if(P.tube){
+    const G=anchor.localToWorld(new THREE.Vector3().copy(supportGrip.aL).multiplyScalar(P.t).addScaledVector(supportGrip.rL,P.tubeR).addScaledVector(supportGrip.uL,P.tubeU));
+    dbgG=G.toArray().map(v=>+v.toFixed(3));
+    Cw=G.clone().addScaledVector(w1,-P.tube[0]).addScaledVector(n1,-(P.tube[1]||0)-(P.off||0));
+  }else{
+    const Cl=supportGrip.aL.clone().multiplyScalar(P.t).addScaledVector(supportGrip.rL,P.dr).addScaledVector(supportGrip.uL,P.du);
+    Cw=anchor.localToWorld(Cl.clone()).addScaledVector(n1,-(P.off||0));
+  }
   const B=new THREE.Matrix4().makeBasis(g0,w0,n0),Bt=new THREE.Matrix4().makeBasis(g1,w1,n1);
   const R=new THREE.Quaternion().setFromRotationMatrix(Bt.multiply(B.clone().transpose()));
   const Wtar=Cw.clone().sub(pc.clone().sub(hp).applyQuaternion(R));
@@ -810,6 +819,7 @@ function applySupportHandGrip(){
   setBoneWorldQuat(upper,q1.multiply(upper.getWorldQuaternion(new THREE.Quaternion())));
   rig.updateMatrixWorld(true);
   const Wcl=A1.clone().addScaledVector(n,clamped);
+  window.__skinlabSupportDbg={Wtar:Wtar.toArray().map(v=>+v.toFixed(3)),Wcl:Wcl.toArray().map(v=>+v.toFixed(3)),A1:A1.toArray().map(v=>+v.toFixed(3)),Cw:Cw.toArray().map(v=>+v.toFixed(3)),G:dbgG,an:anchor.getWorldPosition(new THREE.Vector3()).toArray().map(v=>+v.toFixed(3)),d:+d.toFixed(3),clamped:+clamped.toFixed(3),maxReach:+((L1+L2)*Math.min(1,P.reach||0.97)).toFixed(3),L1:+L1.toFixed(3),L2:+L2.toFixed(3),short:+d.toFixed(3)-clamped};
   const B2=fore.getWorldPosition(new THREE.Vector3()),C2=hand.getWorldPosition(new THREE.Vector3());
   const q2=new THREE.Quaternion().setFromUnitVectors(C2.clone().sub(B2).normalize(),Wcl.clone().sub(B2).normalize());
   setBoneWorldQuat(fore,q2.multiply(fore.getWorldQuaternion(new THREE.Quaternion())));
