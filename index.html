@@ -778,7 +778,33 @@ window.__skinlabItemSlug=itemSlug;window.__skinlabOpenItem=slug=>{const h='#'+St
 <script type="module" src="./brand-core.js"></script>
 <script type="module" src="./fps-click-inspect.js"></script>
 <script>
-(()=>{const c=document.getElementById('snow'),x=c.getContext('2d'),dpr=Math.min(devicePixelRatio||1,1.5);let w,h,flakes=[];function make(){const n=Math.min(40,Math.max(18,Math.floor(innerWidth/18)));flakes=Array.from({length:n},()=>({x:Math.random()*w,y:Math.random()*h,r:(Math.random()*1.8+1.1)*dpr,vy:(Math.random()*.9+.45)*dpr,vx:(Math.random()-.5)*.4*dpr,a:Math.random()*.26+.12,ph:Math.random()*6.283}))}function size(){w=c.width=innerWidth*dpr;h=c.height=innerHeight*dpr;c.style.width=innerWidth+'px';c.style.height=innerHeight+'px';make();draw()}let last=0;function draw(t){const now=t||performance.now(),dt=last?Math.min(64,now-last):16.7;last=now;const k=dt/16.67;x.clearRect(0,0,w,h);for(const f of flakes){const g=x.createRadialGradient(f.x,f.y,0,f.x,f.y,f.r*2.6);g.addColorStop(0,`rgba(226,246,255,${f.a})`);g.addColorStop(.38,`rgba(196,235,255,${f.a*.55})`);g.addColorStop(1,'rgba(196,235,255,0)');x.fillStyle=g;x.beginPath();x.arc(f.x,f.y,f.r*2.6,0,Math.PI*2);x.fill();x.beginPath();x.fillStyle=`rgba(240,250,255,${f.a})`;x.arc(f.x,f.y,f.r,0,Math.PI*2);x.fill();f.y+=f.vy*k;f.x+=f.vx*k+Math.sin(f.y*.008+f.ph)*.32*dpr*k;if(f.y>h+f.r*3){f.y=-f.r*3;f.x=Math.random()*w}if(f.x<-f.r*3)f.x=w+f.r*3;if(f.x>w+f.r*3)f.x=-f.r*3}requestAnimationFrame(draw)}addEventListener('resize',size);size();draw()})();
+(()=>{
+const c=document.getElementById('snow'),x=c.getContext('2d'),dpr=Math.min(devicePixelRatio||1,1.5);
+const LEVELS=[0.16,0.20,0.24,0.28,0.32,0.38],SPR=64;
+let w=0,h=0,flakes=[],layers=LEVELS.map(()=>[]),frames=0,last=0;
+function sprite(build){const cv=document.createElement('canvas');cv.width=cv.height=SPR;const g=cv.getContext('2d');build(g);return cv}
+const DOT=sprite(g=>{const gr=g.createRadialGradient(SPR/2,SPR/2,0,SPR/2,SPR/2,SPR/2-1);gr.addColorStop(0,'rgba(248,252,255,1)');gr.addColorStop(.6,'rgba(240,250,255,1)');gr.addColorStop(.84,'rgba(226,246,255,.78)');gr.addColorStop(1,'rgba(214,240,255,0)');g.fillStyle=gr;g.beginPath();g.arc(SPR/2,SPR/2,SPR/2-1,0,Math.PI*2);g.fill()});
+const HALO=sprite(g=>{const gr=g.createRadialGradient(SPR/2,SPR/2,0,SPR/2,SPR/2,SPR/2-1);gr.addColorStop(0,'rgba(214,238,255,.85)');gr.addColorStop(.32,'rgba(196,232,255,.46)');gr.addColorStop(.66,'rgba(186,228,255,.13)');gr.addColorStop(1,'rgba(186,228,255,0)');g.fillStyle=gr;g.beginPath();g.arc(SPR/2,SPR/2,SPR/2-1,0,Math.PI*2);g.fill()});
+const STAR=sprite(g=>{g.strokeStyle='rgba(244,251,255,1)';g.lineCap='round';g.lineWidth=4.2;g.translate(SPR/2,SPR/2);for(let i=0;i<3;i++){g.rotate(Math.PI/3);g.beginPath();g.moveTo(-SPR*.36,0);g.lineTo(SPR*.36,0);g.stroke()}g.fillStyle='rgba(250,253,255,1)';g.beginPath();g.arc(0,0,4.4,0,Math.PI*2);g.fill()});
+function make(){const n=Math.min(52,Math.max(26,Math.round(innerWidth/26)));flakes=[];layers=LEVELS.map(()=>[]);
+ for(let i=0;i<n;i++){const ai=Math.floor(Math.random()*LEVELS.length),big=Math.random()<.22&&ai>=2;const r=(big?Math.random()*.7+2.5:Math.random()*1.9+1.35)*dpr;
+  const f={x:Math.random()*w,y:Math.random()*h,r,vy:(Math.random()*.9+.5)*dpr,vx:(Math.random()-.5)*.42*dpr,ai,a:LEVELS[ai],ph:Math.random()*6.283,big,sw:Math.random()*.18+.24};
+  flakes.push(f);layers[ai].push(f)}}
+function step(now){const dt=last?Math.min(64,now-last):16.7;last=now;const k=dt/16.67;
+ x.clearRect(0,0,w,h);
+ for(let li=0;li<layers.length;li++){const arr=layers[li];if(!arr.length)continue;x.globalAlpha=LEVELS[li];
+  for(let i=0;i<arr.length;i++){const f=arr[i],R=f.r;
+   if(f.big){const S=R*4.1;x.drawImage(STAR,f.x-S/2,f.y-S/2,S,S)}
+   x.drawImage(HALO,f.x-R*2.1,f.y-R*2.1,R*4.2,R*4.2);
+   x.drawImage(DOT,f.x-R*1.16,f.y-R*1.16,R*2.32,R*2.32);
+   f.y+=f.vy*k;f.x+=f.vx*k+Math.sin(f.y*.0085+f.ph)*f.sw*dpr*k;
+   const m=R*3.4;if(f.y>h+m){f.y=-m;f.x=Math.random()*w}if(f.x<-m)f.x=w+m;else if(f.x>w+m)f.x=-m}}
+ x.globalAlpha=1;frames++}
+function loop(t){if(document.hidden){last=0;requestAnimationFrame(loop);return}step(t||performance.now());requestAnimationFrame(loop)}
+function size(){w=c.width=innerWidth*dpr;h=c.height=innerHeight*dpr;c.style.width=innerWidth+'px';c.style.height=innerHeight+'px';make();last=0;step(performance.now())}
+addEventListener('resize',size);document.addEventListener('visibilitychange',()=>{last=0});
+window.__skinlabSnow=()=>({flakes:flakes.length,big:flakes.filter(f=>f.big).length,levels:LEVELS.length,sprites:3,alpha:[LEVELS[0],LEVELS[LEVELS.length-1]],dpr,size:[w,h],frames});
+size();requestAnimationFrame(loop)})();
 </script>
 </body>
 </html>
