@@ -834,10 +834,17 @@ function applySupportHandGrip(){
 window.__skinlabInitSupportGrip=initSupportGrip;window.__skinlabSampleHandBase=sampleHandBase;window.__skinlabApplyHandBase=applyHandBase;
 /* ===== Knife grip wrap: right hand is re-posed around the fixed knife (open-hand base -> frame aligned with handle -> arm IK -> fingers curl around the handle axis -> thumb to guard); the knife anchor is restored to its clip-pose world matrix so the weapon does not move ===== */
 const KNIFE_GRIP_DEFAULTS={enabled:true,gdir:-1,roll:180,tShift:0.005,mN:0.026,mW:0.032,curl:[80,90,45],csign:1,tcurl:[0,0,0],tsign:1,taim:1,tdir:null,tpoint:null,thumbT:0.09,taxis:null,pole:[-0.3,-0.6,0.5],reach:0.99};
+const KNIFE_GRIP_PRESETS=[
+  {re:/karambit|scorpion/i,set:{thumbT:0.05,tcurl:[-20,-25,-15]}},
+  {re:/fang|butterfly|jagdkommando|kunai/i,set:{thumbT:0.06,taim:0.7,tcurl:[-25,-30,-20]}}
+];
 const KNIFE_POSE_BONES=['upper_arm.R','forearm.R','hand.R'];
 function applyKnifeGripWrap(){
   if(activeViewmodelType!=='Нож'||!activeArms||!handBase||!handBase.R||!window.__skinlabWeaponDebug)return;
-  const T=window.__skinlabVmTune||{},K=Object.assign({},KNIFE_GRIP_DEFAULTS,T.knifeGrip||{});
+  const T=window.__skinlabVmTune||{},K=Object.assign({},KNIFE_GRIP_DEFAULTS);
+  const kfile=String(window.__skinlabWeaponDebug.file||'');
+  for(const pr of KNIFE_GRIP_PRESETS)if(pr.re.test(kfile))Object.assign(K,pr.set);
+  Object.assign(K,T.knifeGrip||{});
   if(K.enabled===false){window.__skinlabKnifeDbg=null;return;}
   const rig=activeArms;
   const hand=findRigBone(rig,'hand.R'),upper=findRigBone(rig,'upper_arm.R'),fore=findRigBone(rig,'forearm.R');
