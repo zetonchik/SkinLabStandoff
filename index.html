@@ -832,22 +832,124 @@ function applySupportHandGrip(){
   rig.updateMatrixWorld(true);
 }
 window.__skinlabInitSupportGrip=initSupportGrip;window.__skinlabSampleHandBase=sampleHandBase;window.__skinlabApplyHandBase=applyHandBase;
-/* ===== Knife grip wrap: right hand keeps handR/palm knuckles from the knife clip (so the knife anchor stays put), fingers/thumb come from the open-hand base and curl around the handle; the thumb sits on the guard ===== */
-const KNIFE_GRIP_DEFAULTS={enabled:true,curl:[-35,-45,-30],tcurl:[0,0,0],csign:1,tsign:1,taim:1};
+/* ===== Knife grip wrap: right hand is re-posed around the fixed knife (open-hand base -> frame aligned with handle -> arm IK -> fingers curl around the handle axis -> thumb to guard); the knife anchor is restored to its clip-pose world matrix so the weapon does not move ===== */
+const KNIFE_GRIP_DEFAULTS={enabled:true,gdir:-1,roll:180,tShift:0.005,mN:0.026,mW:0.032,curl:[80,90,45],csign:1,tcurl:[0,0,0],tsign:1,taim:1,tdir:null,tpoint:null,thumbT:0.09,taxis:null,pole:[-0.3,-0.6,0.5],reach:0.99};
+const KNIFE_POSE_BONES=['upper_arm.R','forearm.R','hand.R'];
 function applyKnifeGripWrap(){
   if(activeViewmodelType!=='Нож'||!activeArms||!handBase||!handBase.R||!window.__skinlabWeaponDebug)return;
   const T=window.__skinlabVmTune||{},K=Object.assign({},KNIFE_GRIP_DEFAULTS,T.knifeGrip||{});
-  if(K.enabled===false)return;
-  const rig=activeArms,base=handBase.R;
-  for(const n in base){if(/^(f_|thumb)/i.test(n)){const b=findRigBone(rig,n);if(b)b.quaternion.fromArray(base[n])}}
+  if(K.enabled===false){window.__skinlabKnifeDbg=null;return;}
+  const rig=activeArms;
+  const hand=findRigBone(rig,'hand.R'),upper=findRigBone(rig,'upper_arm.R'),fore=findRigBone(rig,'forearm.R');
+  const anchor=rig.getObjectByName('skinlabKnifeAnchor');
+  if(!hand||!upper||!fore||!anchor)return;
+  if(!anchor.userData.knifeGripState)anchor.userData.knifeGripState={basePos:anchor.position.clone(),snap:null,applied:null};
+  const st=anchor.userData.knifeGripState;
+  const grabPose=()=>{const o={};for(const n of KNIFE_POSE_BONES){const b=findRigBone(rig,n);if(b)o[n]=[b.quaternion.toArray(),b.position.toArray()]}return o};
+  const samePose=(a,b)=>{if(!a||!b)return false;for(const n of KNIFE_POSE_BONES){if(!a[n]||!b[n])continue;for(let i=0;i<4;i++)if(Math.abs(a[n][0][i]-b[n][0][i])>1e-6)return false;for(let i=0;i<3;i++)if(Math.abs(a[n][1][i]-b[n][1][i])>1e-6)return false}return true};
+  const setPose=(p)=>{for(const n of KNIFE_POSE_BONES){const b=findRigBone(rig,n);if(b&&p&&p[n]){b.quaternion.fromArray(p[n][0]);b.position.fromArray(p[n][1])}}rig.updateMatrixWorld(true)};
   rig.updateMatrixWorld(true);
+  const entry=grabPose();
+  /* when the clip is paused the mixer does not re-apply bones each frame: restore the last clip pose before reading it */
+  if(st.applied&&samePose(entry,st.applied)&&st.snap)setPose(st.snap);
+  else st.snap=grabPose();
+  const handWorld0=hand.matrixWorld.clone();
+  const desiredLocal=new THREE.Matrix4().compose(st.basePos,anchor.quaternion.clone(),anchor.scale);
+  const desiredWorld=new THREE.Matrix4().multiplyMatrices(handWorld0,desiredLocal);
+  const G=new THREE.Vector3().setFromMatrixPosition(desiredWorld);
+  /* open-hand base for the right hand (hand, palm, fingers, thumb) */
+  applyHandBase('R');
   const H=new THREE.Vector3().fromArray(window.__skinlabWeaponDebug.weaponLongAxisWorld||[-0.15,0.8,-0.58]).normalize();
   if(H.y<0)H.negate();
-  if(K.taim){const t1=findRigBone(rig,'thumb.01.R'),t3=findRigBone(rig,'thumb.03.R');if(t1&&t3){const p1=t1.getWorldPosition(new THREE.Vector3()),p3=t3.getWorldPosition(new THREE.Vector3());const cur=p3.clone().sub(p1).normalize(),want=new THREE.Vector3().fromArray(K.tdir||H.toArray()).normalize();const tgt=cur.clone().lerp(want,Math.min(1,Math.max(0,K.taim))).normalize();if(tgt.lengthSq()>1e-8){const dq=new THREE.Quaternion().setFromUnitVectors(cur,tgt),wq=t1.getWorldQuaternion(new THREE.Quaternion());setBoneWorldQuat(t1,dq.multiply(wq));rig.updateMatrixWorld(true)}}}
-  for(const f of ['index','middle','ring','pinky'])curlChain(rig,['f_'+f+'.01.R','f_'+f+'.02.R','f_'+f+'.03.R'],H,(K.curl||[]).map(a=>a*(K.csign||1)));
+  const p1=findRigBone(rig,'palm.01.R'),p4=findRigBone(rig,'palm.04.R');
+  if(!p1||!p4)return;
+  const hp=hand.getWorldPosition(new THREE.Vector3());
+  const pc=new THREE.Vector3();let pn=0;
+  for(const n of ['palm.01.R','palm.02.R','palm.03.R','palm.04.R']){const b=findRigBone(rig,n);if(b){pc.add(b.getWorldPosition(new THREE.Vector3()));pn++}}
+  if(!pn)return;pc.multiplyScalar(1/pn).lerp(hp,0.4);
+  const g0=p4.getWorldPosition(new THREE.Vector3()).sub(p1.getWorldPosition(new THREE.Vector3())).normalize();
+  const w0=pc.clone().sub(hp);w0.addScaledVector(g0,-w0.dot(g0));
+  if(w0.lengthSq()<1e-10)return;w0.normalize();
+  const n0=new THREE.Vector3().crossVectors(g0,w0).normalize();
+  const hq=hand.getWorldQuaternion(new THREE.Quaternion());
+  /* target grip frame: g1 along handle (index knuckle side toward guard for gdir<0), n1 = back-of-hand side (palm faces the handle), w1 = n1 x g1 */
+  const g1=H.clone().multiplyScalar(K.gdir>=0?1:-1);
+  const toCam=G.clone().negate();if(toCam.lengthSq()<1e-8)toCam.set(0,0,1);toCam.normalize();
+  const nCam=toCam.clone().addScaledVector(g1,-toCam.dot(g1));
+  if(nCam.lengthSq()<1e-6){nCam.set(1,0,0).addScaledVector(g1,-g1.x)}
+  nCam.normalize();
+  const side=new THREE.Vector3().crossVectors(g1,nCam).normalize();
+  const rr=(Number(K.roll)||0)*Math.PI/180;
+  const n1=nCam.clone().multiplyScalar(Math.cos(rr)).addScaledVector(side,Math.sin(rr)).normalize();
+  const w1=new THREE.Vector3().crossVectors(n1,g1).normalize();
+  const mcpC=new THREE.Vector3();let mcpN=0;
+  for(const n of ['f_index.01.R','f_middle.01.R','f_ring.01.R','f_pinky.01.R']){const b=findRigBone(rig,n);if(b){mcpC.add(b.getWorldPosition(new THREE.Vector3()));mcpN++}}
+  if(!mcpN)return;mcpC.multiplyScalar(1/mcpN);
+  const Gs=G.clone().addScaledVector(H,Number(K.tShift)||0);
+  const Cw=Gs.clone().addScaledVector(n1,Number(K.mN)||0).addScaledVector(w1,Number(K.mW)||0);
+  const B=new THREE.Matrix4().makeBasis(g0,w0,n0),Bt=new THREE.Matrix4().makeBasis(g1,w1,n1);
+  const R=new THREE.Quaternion().setFromRotationMatrix(Bt.multiply(B.clone().transpose()));
+  const rel=mcpC.clone().sub(hp).applyQuaternion(R);
+  const Wtar=Cw.clone().sub(rel);
+  /* two-bone IK for the right arm (upper_arm.R -> forearm.R -> hand.R) */
+  const A1=upper.getWorldPosition(new THREE.Vector3()),B1=fore.getWorldPosition(new THREE.Vector3());
+  const L1=B1.distanceTo(A1),L2=hp.distanceTo(B1);
+  const dvec=Wtar.clone().sub(A1);const d=dvec.length()||1e-6;const nd=dvec.clone().multiplyScalar(1/d);
+  const reach=Math.min(1,Math.max(0.5,Number(K.reach)||0.99));
+  const clamped=Math.max(Math.abs(L1-L2)+0.01,Math.min((L1+L2)*reach,d));
+  const cosT=Math.max(-1,Math.min(1,(L1*L1+clamped*clamped-L2*L2)/(2*L1*clamped)));
+  const sinT=Math.sqrt(Math.max(0,1-cosT*cosT));
+  const pole=new THREE.Vector3().fromArray(K.pole||[-0.3,-0.6,0.5]);let u=pole.clone().addScaledVector(nd,-pole.dot(nd));
+  if(u.lengthSq()<1e-8)u=new THREE.Vector3(0,-1,0).addScaledVector(nd,nd.y);
+  u.normalize();
+  const Bt1=A1.clone().addScaledVector(nd,L1*cosT).addScaledVector(u,L1*sinT);
+  const q1=new THREE.Quaternion().setFromUnitVectors(B1.clone().sub(A1).normalize(),Bt1.clone().sub(A1).normalize());
+  setBoneWorldQuat(upper,q1.multiply(upper.getWorldQuaternion(new THREE.Quaternion())));
+  rig.updateMatrixWorld(true);
+  const Wcl=A1.clone().addScaledVector(nd,clamped);
+  const B2=fore.getWorldPosition(new THREE.Vector3()),C2=hand.getWorldPosition(new THREE.Vector3());
+  const q2=new THREE.Quaternion().setFromUnitVectors(C2.clone().sub(B2).normalize(),Wcl.clone().sub(B2).normalize());
+  setBoneWorldQuat(fore,q2.multiply(fore.getWorldQuaternion(new THREE.Quaternion())));
+  rig.updateMatrixWorld(true);
+  setBoneWorldQuat(hand,R.clone().multiply(hq));
+  rig.updateMatrixWorld(true);
+  /* thumb aim: toward the guard / a point along the handle, then curl around the handle axis */
+  const t1=findRigBone(rig,'thumb.01.R'),t3=findRigBone(rig,'thumb.03.R');
+  if(K.taim&&t1&&t3){
+    const tp1=t1.getWorldPosition(new THREE.Vector3()),tp3=t3.getWorldPosition(new THREE.Vector3());
+    const cur=tp3.clone().sub(tp1).normalize();
+    let want;
+    if(K.tdir)want=new THREE.Vector3().fromArray(K.tdir).normalize();
+    else{const tgt=G.clone().addScaledVector(H,Number(K.thumbT)||0);want=tgt.sub(tp1).normalize();}
+    const tgt2=cur.clone().lerp(want,Math.min(1,Math.max(0,K.taim))).normalize();
+    if(tgt2.lengthSq()>1e-8){const dq=new THREE.Quaternion().setFromUnitVectors(cur,tgt2),wq=t1.getWorldQuaternion(new THREE.Quaternion());setBoneWorldQuat(t1,dq.multiply(wq));rig.updateMatrixWorld(true);}
+  }
+  const cs=K.csign||1;
+  for(const f of ['index','middle','ring','pinky'])curlChain(rig,['f_'+f+'.01.R','f_'+f+'.02.R','f_'+f+'.03.R'],H,(K.curl||[]).map(a=>a*cs));
   const taxis=K.taxis?new THREE.Vector3().fromArray(K.taxis).normalize():H;
   curlChain(rig,['thumb.01.R','thumb.02.R','thumb.03.R'],taxis,(K.tcurl||[]).map(a=>a*(K.tsign||1)));
   rig.updateMatrixWorld(true);
+  /* restore the anchor so the weapon keeps its clip-pose world transform */
+  const invHand=new THREE.Matrix4().copy(hand.matrixWorld).invert();
+  const loc=new THREE.Matrix4().multiplyMatrices(invHand,desiredWorld);
+  const qA=new THREE.Quaternion(),sA=new THREE.Vector3();
+  loc.decompose(anchor.position,qA,sA);anchor.quaternion.copy(qA);
+  rig.updateMatrixWorld(true);
+  st.applied=grabPose();
+  /* debug metrics relative to the handle line */
+  if(K.dbg!==false){
+    const line=(p)=>{const v=p.clone().sub(G);const s=v.dot(H);const r=v.addScaledVector(H,-s).length();return [s,r];};
+    const dbg={g:[g0.x,g0.y,g0.z].map(x=>+x.toFixed(3)),w:[w0.x,w0.y,w0.z].map(x=>+x.toFixed(3)),n:[n0.x,n0.y,n0.z].map(x=>+x.toFixed(3)),Wtar:Wtar.toArray().map(x=>+x.toFixed(3)),Wcl:Wcl.toArray().map(x=>+x.toFixed(3)),G:G.toArray().map(x=>+x.toFixed(3)),Cw:Cw.toArray().map(x=>+x.toFixed(3)),short:+(d-clamped).toFixed(3),bones:{}};
+    for(const n of ['hand.R','palm.01.R','palm.02.R','palm.03.R','palm.04.R','thumb.01.R','thumb.02.R','thumb.03.R','f_index.01.R','f_index.02.R','f_index.03.R','f_middle.01.R','f_middle.02.R','f_middle.03.R','f_ring.01.R','f_ring.02.R','f_ring.03.R','f_pinky.01.R','f_pinky.02.R','f_pinky.03.R']){
+      const b=findRigBone(rig,n);if(!b)continue;const p=b.getWorldPosition(new THREE.Vector3());const lr=line(p);
+      dbg.bones[n]=[+lr[0].toFixed(3),+lr[1].toFixed(3)];
+    }
+    const pcA=new THREE.Vector3();let pnA=0;for(const n of ['palm.01.R','palm.02.R','palm.03.R','palm.04.R']){const b=findRigBone(rig,n);if(b){pcA.add(b.getWorldPosition(new THREE.Vector3()));pnA++}}
+    if(pnA){const wh=hand.getWorldPosition(new THREE.Vector3());pcA.multiplyScalar(1/pnA).lerp(wh,0.4);const lr=line(pcA);dbg.palm=[+lr[0].toFixed(3),+lr[1].toFixed(3)];}
+    {const mcA=new THREE.Vector3();let mnA=0;for(const n of ['f_index.01.R','f_middle.01.R','f_ring.01.R','f_pinky.01.R']){const b=findRigBone(rig,n);if(b){mcA.add(b.getWorldPosition(new THREE.Vector3()));mnA++}}if(mnA){const lr=line(mcA.multiplyScalar(1/mnA));dbg.mcp=[+lr[0].toFixed(3),+lr[1].toFixed(3)];}}
+    dbg.anchorErr=+(anchor.getWorldPosition(new THREE.Vector3()).distanceTo(G)).toFixed(5);
+    window.__skinlabKnifeDbg=dbg;
+  }
 }
 window.__skinlabKnifeGripWrap=applyKnifeGripWrap;
 
